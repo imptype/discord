@@ -9,10 +9,8 @@ class PartialUser(PartialModel):
     return self.app.model.channel(await self.app.http.create_dm(data))
 
 class User(PartialUser):
-  def __init__(self, app, payload):
-    user_id = payload['id']
-
-    super().__init__(app, user_id)
+  def __init__(self, app, payload, **kwargs):
+    super().__init__(app, payload['id'], **kwargs)
     self.data = payload
     self.username = payload['username']
     self.bot = payload.get('bot', False)

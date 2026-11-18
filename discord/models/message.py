@@ -47,6 +47,6 @@ class Message(PartialMessage): # app can be done for partial webhook messages
     user = payload['author']
     member = payload.get('member')
     if guild and member:
-      self.author = Member(app, member, user = user, guild = guild)
+      self.author = Member(app, member, author_payload = user, guild = guild)
     else:
       self.author = User(app, user)
