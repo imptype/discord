@@ -15,3 +15,4 @@ class User(PartialUser):
     super().__init__(app, user_id)
     self.data = payload
     self.username = payload['username']
+    self.bot = payload.get('bot', False)
