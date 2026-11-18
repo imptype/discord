@@ -98,8 +98,7 @@ class Bot(AppBase):
         self.event_handlers.pop(event.gateway_name, None)
 
   def handle_gateway_command(self, message):
-    data = message.data
-    if data.get('webhook_id') or data.get('author', {}).get('bot'):
+    if message.author.bot or message.webhook_id: # ignore bots and webhooks
       return
     if not message.content.startswith(self.prefix):
       return
