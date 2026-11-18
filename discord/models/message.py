@@ -37,6 +37,7 @@ class Message(PartialMessage): # app can be done for partial webhook messages
     self.data = payload
     self.guild = guild
     self.content = payload.get('content', '')
+    self.webhook_id = payload.get('webhook_id') # id of webhook owner or None
     self.flags = MessageFlags(payload.get('flags', 0))
     self.edited_at = None
 
