@@ -14,7 +14,7 @@ test.py
 dev.md
 notes.md
 archive/
-scripts/
+scripts/*
 !scripts/format.py
 !scripts/stubs.py
 
