@@ -1,5 +1,6 @@
+# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
-format.py - Custom formatter for this repo (This was AI-assisted).
+format.py - Custom formatter for this repo.
 
 First it runs Ruff check to achieve the following:
 1. Check for outdated syntax, like Union[int, str] vs int | str.

@@ -1,5 +1,6 @@
+# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
-discord.py - stripped down version of our library, for Python 3.14 (This was AI assisted).
+discord.py - stripped down version of our library, for Python 3.14.
 """
 
 import os

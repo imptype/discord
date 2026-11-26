@@ -1,5 +1,6 @@
+# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
-stubs.py - Generates template stub files for the "discord-stubs/" folder (This was AI-assisted).
+stubs.py - Generates template stub files for the "discord-stubs/" folder.
 
 Every run re-derives each stub from the source, then merges in what you wrote by hand in the old stub:
   - docstring text (the Args / Attributes sections are re-synced with the real signature / attributes)
