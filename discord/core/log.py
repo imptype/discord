@@ -26,7 +26,7 @@ class Formatter(logging.Formatter):
 log = logging.getLogger('discord')
 handler = logging.StreamHandler()
 handler.setFormatter(Formatter(
-  '[%(asctime)s][%(levelname)s][%(name)s] %(message)s',
+  '[%(asctime)s.%(msecs)03d][%(levelname)s][%(name)s] %(message)s',
   datefmt = '%H:%M:%S'
 ))
 log.addHandler(handler)
