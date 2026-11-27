@@ -18,6 +18,17 @@ with no docstring and no TODO. Add names to DOCUMENT_ALSO to opt an internal one
 Mixin classes keep their class docstring and their other methods' docstrings, but their __init__ never
 gets one (the class docstring already says what the mixin adds, e.g. a .loop attribute).
 
+Context managers:
+  @asynccontextmanager / @contextmanager turn a generator function into a function that returns a context
+  manager, so the stub is a plain "def" returning AbstractAsyncContextManager[X] / AbstractContextManager[X]
+  (never "async def", which would make type checkers see a coroutine). X comes from the source annotation
+  (AsyncIterator[X], Iterator[X], AsyncGenerator[X, ...]), or is a "# TODO" Any placeholder you fill in by hand.
+
+TYPE_CHECKING:
+  Only the `if TYPE_CHECKING:` branch is read, never its `else:`. So a mixin can inherit the real base for type
+  checkers only (`if TYPE_CHECKING: from .x import Base` / `else: Base = object`), and the stub gets the real base
+  and its import, without the runtime `Base = object` fallback showing up as a variable.
+
 Usage:
   python stubs.py           write the stubs
   python stubs.py --diff    change nothing, show what a normal run would change
@@ -47,9 +58,17 @@ IGNORED = {  # never stubbed
 DOCUMENT_ALSO = set()  # names (classes, functions) that are not exported by the root but should still get docstrings
 MIXIN_SUFFIX = 'Mixin'  # classes with this name ending are documented when an exported class (indirectly) inherits them
 KEPT_DECORATORS = {'property', 'staticmethod', 'classmethod', 'abstractmethod', 'overload'}
+CONTEXT_MANAGERS = {  # decorator -> what the decorated function really returns
+  'asynccontextmanager': 'AbstractAsyncContextManager',
+  'contextmanager': 'AbstractContextManager'
+}
 ENUM_BASES = {'Enum', 'IntEnum', 'StrEnum', 'Flag', 'IntFlag'}
 BUILTINS = set(dir(builtins))
-FALLBACK_IMPORTS = {'Any': 'from typing import Any'}  # for names a placeholder needs that the source never imports
+FALLBACK_IMPORTS = {  # for names a placeholder needs that the source never imports
+  'Any': 'from typing import Any',
+  'AbstractAsyncContextManager': 'from contextlib import AbstractAsyncContextManager',
+  'AbstractContextManager': 'from contextlib import AbstractContextManager'
+}
 
 @dataclass
 class Member:
@@ -77,12 +96,19 @@ def is_dunder(name):
 def is_public(name):
   return name not in IGNORED and (is_dunder(name) or not name.startswith('_'))
 
+def is_type_checking(test):  # if TYPE_CHECKING: / if typing.TYPE_CHECKING:
+  match test:
+    case ast.Name(id = 'TYPE_CHECKING') | ast.Attribute(attr = 'TYPE_CHECKING'):
+      return True
+  return False
+
 def statements(body):  # flattens if / try blocks
   for node in body:
     match node:
       case ast.If():
         yield from statements(node.body)
-        yield from statements(node.orelse)
+        if not is_type_checking(node.test):  # the else of TYPE_CHECKING is a runtime fallback, like Base = object
+          yield from statements(node.orelse)
       case ast.Try():
         for block in (node.body, *(handler.body for handler in node.handlers), node.orelse, node.finalbody):
           yield from statements(block)
@@ -423,6 +449,23 @@ def decorator_text(decorator):
     case ast.Attribute(attr = 'setter' | 'deleter'):
       return ast.unparse(decorator)
 
+def context_manager(node):
+  """@asynccontextmanager / @contextmanager -> the type the decorated function really returns, else None"""
+  for decorator in node.decorator_list:
+    match decorator:
+      case ast.Name(id = name) | ast.Attribute(attr = name) if name in CONTEXT_MANAGERS:
+        return CONTEXT_MANAGERS[name]
+  return None
+
+def yielded_type(returns):
+  """AsyncIterator[X] / Iterator[X] / AsyncGenerator[X, ...] / Generator[X, ...] -> 'X', anything else -> None"""
+  if not isinstance(returns, ast.Subscript):
+    return None
+  inner = returns.slice
+  if isinstance(inner, ast.Tuple):
+    inner = inner.elts[0]
+  return ast.unparse(inner)
+
 def all_args(args):
   return [*args.posonlyargs, *args.args, *([args.vararg] if args.vararg else []), *args.kwonlyargs, *([args.kwarg] if args.kwarg else [])]
 
@@ -462,6 +505,9 @@ def format_args(args, old_annotations):
     parts.append(one(args.kwarg, False, '**'))
   return ', '.join(parts), missing
 
+def is_placeholder(returns, marked):  # a generated "Any" / "Wrapper[Any]" that the "# TODO" says nobody filled in yet
+  return marked and (returns == 'Any' or returns.endswith('[Any]'))
+
 def stub_function(node, indent, light, old, old_lines, no_doc = False):
   """no_doc: never write a docstring (used for the __init__ of a mixin class)"""
   old_annotations, old_returns, old_marked, old_doc = {}, None, False, None
@@ -474,14 +520,19 @@ def stub_function(node, indent, light, old, old_lines, no_doc = False):
   decorators = [text for text in map(decorator_text, node.decorator_list) if text]
   bare = any(text.endswith(('.setter', '.deleter')) or text == 'overload' for text in decorators)
   args, missing = format_args(node.args, old_annotations)
+  wrapper = context_manager(node)  # not async in the stub, the decorator makes it a plain function returning a manager
 
   placeholder = False
-  if node.returns is not None:
+  if wrapper and node.returns is not None:  # the source annotates what it yields, the stub says what it returns
+    returns = f'{wrapper}[{yielded_type(node.returns) or "Any"}]'
+  elif node.returns is not None:
     returns = ast.unparse(node.returns)
-  elif old_returns is not None and not (old_returns == 'Any' and old_marked):
+  elif old_returns is not None and not is_placeholder(old_returns, old_marked):
     returns = old_returns  # filled in by hand
   elif node.name == '__init__' or bare:
     returns = 'None'
+  elif wrapper:
+    returns, placeholder = f'{wrapper}[Any]', True  # fill in the yielded type by hand, like AbstractAsyncContextManager[Token]
   else:
     returns, placeholder = 'Any', True  # never leave it out, a missing return is Unknown to a type checker
 
@@ -500,7 +551,7 @@ def stub_function(node, indent, light, old, old_lines, no_doc = False):
   elif old_doc is not None and not bare and not is_template(old_doc):
     doc = old_doc  # a real docstring on an internal name is kept as is
 
-  prefix = 'async def' if isinstance(node, ast.AsyncFunctionDef) else 'def'
+  prefix = 'async def' if isinstance(node, ast.AsyncFunctionDef) and not wrapper else 'def'
   header = f'{indent}{prefix} {node.name}{generics(node)}({args}) -> {returns}:'
   todo = f' {MARKER}' if (missing or placeholder) and not light else ''
   lines = [f'{indent}@{text}' for text in decorators]
