@@ -12,7 +12,8 @@ import sorting, because stubs.py already writes the rest in the right style):
 2. Enforce single quotes (skipping strings with nested quotes).
 3. Enforce LF instead of CRLF newline character.
 4. Somewhat enforce PascalCase class names and type names.
-5. Somewhat enforce snake_case variable and function names (enum members are skipped, and files in NAMING_SKIP).
+5. Somewhat enforce snake_case variable and function names (enum members are skipped, and files in NAMING_SKIP,
+   and everything inside an "if TYPE_CHECKING:" statement, else branch included).
 6. Enforce no double blank lines in a row (skipping strings).
 7. Enforce a space between operators like * + (includes = in parameters and assignments)
 8. Sort imports by these rules:
@@ -912,14 +913,27 @@ def enum_members(node):
     elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
       yield stmt.target
 
+def type_checking_rows(tree):
+  """Rows inside an 'if TYPE_CHECKING:' statement, its else branch included. Names there often
+  have to mirror a real class that lives somewhere else, so their style is not ours to enforce."""
+  rows = set()
+  for node in ast.walk(tree):
+    if isinstance(node, ast.If):
+      test = node.test
+      name = test.id if isinstance(test, ast.Name) else test.attr if isinstance(test, ast.Attribute) else ''
+      if name == 'TYPE_CHECKING':
+        rows.update(range(node.lineno, node.end_lineno + 1))
+  return rows
+
 def check_names(src, path):
   if Path(path).name in NAMING_SKIP:
     return []
-  ignored = {n for n, line in enumerate(src.split('\n'), 1) if NAMING_IGNORE in line}
+  tree = parse(src)
+  ignored = {n for n, line in enumerate(src.split('\n'), 1) if NAMING_IGNORE in line} | type_checking_rows(tree)
   found = []
   aliases = set()  # ids of the Name nodes that hold a 'type X = ...' name
   members = set()  # ids of the Name nodes that are enum members, their names are the point of an enum
-  for node in ast.walk(parse(src)):
+  for node in ast.walk(tree):
     if type(node) not in NAMED_NODES:
       continue
     if isinstance(node, ast.TypeAlias):
@@ -1017,7 +1031,9 @@ NAME_CASES = [
   ('class A:\n  Primary = 1\n', 1),
   ('from enum import Enum\nclass A(Enum):\n  Primary = 1\n  def doThing(self): pass\n', 1),
   ('from enum import Enum\nclass A(Enum):\n  Primary = 1\n  def f(self):\n    badName = 1\n', 1),
-  ('from enum import Enum\nclass a(Enum):\n  Primary = 1\n', 1)
+  ('from enum import Enum\nclass a(Enum):\n  Primary = 1\n', 1),
+  ('from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n  from .x import BaseBucket\nelse:\n  BaseBucket = object\n', 0),
+  ('import typing\nif typing.TYPE_CHECKING:\n  pass\nelse:\n  BaseBucket = object\nBaseOther = 1\n', 1)
 ]
 TEXT_CASES = [
   ('no trailing newline', 'readme body', 'readme body\n'),
