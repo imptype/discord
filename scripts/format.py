@@ -922,7 +922,7 @@ def type_checking_rows(tree):
       test = node.test
       name = test.id if isinstance(test, ast.Name) else test.attr if isinstance(test, ast.Attribute) else ''
       if name == 'TYPE_CHECKING':
-        rows.update(range(node.lineno, node.end_lineno + 1))
+        rows.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
   return rows
 
 def check_names(src, path):
