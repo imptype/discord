@@ -1,5 +1,5 @@
 from datetime import datetime
-from .user import User, PartialUser
+from .user import PartialUser, User
 
 class PartialMember(PartialUser):
   def __init__(self, app, user_id, guild):
