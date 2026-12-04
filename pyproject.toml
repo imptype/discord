@@ -75,7 +75,10 @@ ignore = [
 ]
 
 [tool.ty.src]
-exclude = ['archive/']
+exclude = [
+  'archive/', 
+  'workspace/'
+]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = 'function'
