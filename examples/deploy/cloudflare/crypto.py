@@ -1,4 +1,4 @@
-# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
 crypto.py - ed25519 signature check (RFC 8032), to replace PyNaCl.
 """

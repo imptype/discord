@@ -1,4 +1,4 @@
-# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 95% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
 format.py - Custom formatter for this repo.
 

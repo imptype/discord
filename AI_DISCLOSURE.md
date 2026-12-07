@@ -6,11 +6,15 @@ It's important to disclose which files were written by AI, in order to save huma
 ## How is AI disclosed?
 This comment will be at the top of any `.py` file if it was written by AI:
 ```py
-# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was x% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 ```
-If there are plans to clean up the code to make it human-readable in the future, then the phrase `AI-assisted-PC` is used instead.
+The percentage `x%` is an estimation of how many AI-written lines are in the file.
 
-If this comment is not present, it means the file was deemed human-readable (it doesn't rule out that AI wasn't used at all). 
+An AI-written line is defined as a line that was not reviewed, edited, and refined by a human to become human-readable yet.
+
+If a file is measured at `0%`, then the comment will not be present. (It doesn't rule out that AI wasn't used at all.)
+
+If there are plans to clean up the code to make it human-readable in the future, then the phrase `AI-assisted-PC` is used instead.
 
 ## Where is AI used?
 Inside of any Python (`.py`) file, the comment rule applies. Mainly in the [`discord/`] and [`scripts/`] folders. 

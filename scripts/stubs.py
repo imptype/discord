@@ -1,4 +1,4 @@
-# This file was AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
 """
 stubs.py - Generates template stub files for the "discord-stubs/" folder.
 
