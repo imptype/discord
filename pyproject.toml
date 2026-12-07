@@ -76,7 +76,7 @@ ignore = [
 
 [tool.ty.src]
 exclude = [
-  'archive/', 
+  'archive/',
   'workspace/'
 ]
 
