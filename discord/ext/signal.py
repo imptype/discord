@@ -246,12 +246,12 @@ class SignalModule:
     finally:
       unfinished_handers = {task for task in handler_tasks if not task.done()}
       if unfinished_handers:
-        def settle(task):
+        def try_resume_on_done(task):
           unfinished_handers.discard(task)
-          if not unfinished_handers:
+          if not unfinished_handers: # on last unfinished handler done, resume the waiter outside
             sender_done_future.set_result(None)
         for task in unfinished_handers.copy():
-          task.add_done_callback(settle)
+          task.add_done_callback(try_resume_on_done)
       else:
         sender_done_future.set_result(None) # set result schedules sender to continue
 
