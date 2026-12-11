@@ -41,6 +41,7 @@ LEASE_MARGIN = 0.1 # seconds taken off a lease, our clock starts after the serve
 
 class RemoteBroker(Broker):
   def __init__(self, inner_broker = None, use_bucket_cache = True, use_global_cache = True):
+    super().__init__()
     self.inner_broker = inner_broker # decides the timing, None = burst
     self.use_bucket_cache = use_bucket_cache
     self.use_global_cache = use_global_cache
@@ -51,6 +52,11 @@ class RemoteBroker(Broker):
   def after_delay(self, bucket):
     if self.inner_broker:
       self.inner_broker.after_delay(bucket)
+
+  async def run_event(self, name, *args): # events fire on this broker and on the inner broker
+    await super().run_event(name, *args)
+    if self.inner_broker:
+      await self.inner_broker.run_event(name, *args)
 
 def is_burst(broker): # only a broker that sends at once may take slots in advance
   if isinstance(broker, RemoteBroker):

@@ -64,7 +64,7 @@ from contextlib import asynccontextmanager
 from collections import deque
 import orjson
 from ..abc import LoopMixin
-from ..ext import current_broker
+from ..ext import BrokerEvent, current_broker
 from ..ipc import RemoteBucketMixin, RemoteRatelimiterMixin, RemoteTokenMixin, SyncRemoteBucketMixin
 from .enums import HTTPStatus
 from .subratelimit import get_subratelimit
@@ -548,7 +548,11 @@ class BaseRatelimiter:
         token.subratelimit = subratelimit
         token.sent_at = bucket.last_sent = self.now() # update sent_at again in case we waited
         token.is_sent = True
-        yield token
+        await broker.run_event(BrokerEvent.BEFORE_SEND)
+        try:
+          yield token
+        finally:
+          await broker.run_event(BrokerEvent.AFTER_SEND)
     finally: # ensure a release on errors and cancels
       bucket.release(token)
       token.finish(refunded = not token.is_sent and not bucket.is_one_shot)

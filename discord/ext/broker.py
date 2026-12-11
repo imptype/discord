@@ -13,6 +13,18 @@ Examples:
 
   await channel.send('hi') # no broker will default to BurstBroker
 
+Event examples (can be sync functions too):
+  broker = discord.BurstBroker() # define broker variable 
+
+  @broker.event
+  async def before_send(): ... # runs before request
+
+  @broker.event
+  async def after_send(): ... # runs after request
+  
+  async with broker:
+    await channel.send('hi')
+
 Notes:
 - Uses innermost broker, default is burst broker.
 - To make a custom broker, subclass Broker and define delay() and optionally an after_delay()
@@ -21,7 +33,16 @@ Notes:
 """
 
 import math
+import inspect
+import logging
+from enum import StrEnum
 from contextvars import ContextVar
+
+log = logging.getLogger(__name__)
+
+class BrokerEvent(StrEnum):
+  BEFORE_SEND = 'before_send' # runs before http request
+  AFTER_SEND = 'after_send' # runs after http request
 
 var: ContextVar[tuple[Broker, ...]] = ContextVar('discord_broker', default = ())
 
@@ -43,6 +64,29 @@ class BrokerMeta(type): # metaclass allows for "with discord.SpreadBroker:" synt
     return current_broker().__exit__(*exc_info)
 
 class Broker(metaclass = BrokerMeta):
+  def __init__(self):
+    self.handlers = {} # {event name: [callbacks]}
+
+  def event(self, callback = None, *, name = None): # @broker.event or @broker.event(name = 'before_send')
+    def wrap(callback):
+      event_name = name or callback.__name__
+      if event_name not in BrokerEvent:
+        raise ValueError(f'unknown broker event {event_name!r}, expected one of: {", ".join(BrokerEvent)}')
+      if not callable(callback):
+        raise ValueError(f'broker event {event_name!r} must be a function')
+      self.handlers.setdefault(BrokerEvent(event_name), []).append(callback)
+      return callback
+    return wrap(callback) if callback else wrap
+
+  async def run_event(self, name, *args): # called by ratelimiter
+    for callback in list(self.handlers.get(name, ())):
+      try:
+        result = callback(*args)
+        if inspect.isawaitable(result):
+          await result
+      except Exception:
+        log.exception(f'broker event {name!r} errored')
+
   def delay(self, bucket): # return a number for seconds to sleep
     raise NotImplementedError('Custom broker needs to override delay() and return a number!')
 
@@ -68,6 +112,7 @@ class BurstBroker(Broker): # default sends instantly (burst), can return as None
 
 class GroupBroker(Broker):
   def __init__(self, size = 1):
+    super().__init__()
     self.size = size
 
   def delay(self, bucket):
@@ -93,6 +138,7 @@ class TwinBroker(GroupBroker):
 
 class DelayBroker(Broker):
   def __init__(self, seconds):
+    super().__init__()
     self.seconds = seconds
 
   def delay(self, bucket):
