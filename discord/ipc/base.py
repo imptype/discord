@@ -24,9 +24,10 @@ log = logging.getLogger(__name__)
 MAX_OUTBOX = 1000 # oldest batch is dropped past this
 
 class IPC:
-  def __init__(self, *, use_bucket_cache = True, use_global_cache = True):
+  def __init__(self, *, use_bucket_cache = True, use_global_cache = True, lazy_load = False):
     self.use_bucket_cache = use_bucket_cache # a RemoteBroker can override both per scope
     self.use_global_cache = use_global_cache
+    self.lazy_load = lazy_load # True = read a route's state on its first use
     self.origin_id = uuid.uuid4().hex # to ignore our own messages coming back
     self.ratelimiter: Any = None # set by attach()
     self.loop: Any = None
@@ -193,9 +194,10 @@ class IPC:
       await self.stop()
 
 class SyncIPC: # blocking version for SyncWebhook, shares only the IP identity, see redis/sync.py
-  def __init__(self, *, use_bucket_cache = True):
+  def __init__(self, *, use_bucket_cache = True, lazy_load = False):
     self.use_bucket_cache = use_bucket_cache
     self.use_global_cache = False # the IP's global throughput stays local
+    self.lazy_load = lazy_load
     self.origin_id = uuid.uuid4().hex
     self.ratelimiter: Any = None # set by attach()
 

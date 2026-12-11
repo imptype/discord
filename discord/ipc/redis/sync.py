@@ -47,8 +47,8 @@ def close_resource(resource):
     log.debug('error while closing redis', exc_info = True)
 
 class SyncRedis(SyncIPC):
-  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, **options):
-    super().__init__(use_bucket_cache = use_bucket_cache)
+  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, lazy_load = False, **options):
+    super().__init__(use_bucket_cache = use_bucket_cache, lazy_load = lazy_load)
     self.url = url
     self.options = {'decode_responses': True, **options} # for redis.Redis.from_url
     self.lua = read_lua()
@@ -60,6 +60,7 @@ class SyncRedis(SyncIPC):
     self.channel = fmt(CHANNEL)
     self.last_poll = 0.0 # time.monotonic()
     self.down_until = 0.0 # time.monotonic(), 0.0 = up
+    self.routes = set() # route keys whose hash we already read
 
   @classmethod
   def from_client(cls, client, **kwargs): # redis.Redis or RedisCluster with decode_responses = True
@@ -195,6 +196,9 @@ class SyncRedis(SyncIPC):
     return seconds * 1000 + microseconds // 1000
 
   def load_state(self): # same as Redis.read_state() for the IP, but one by one
+    if self.lazy_load: # hashes are read again on each route's next use
+      self.routes.clear()
+      return
     now = self.server_time_ms()
     target = {'target_nodes': self.client.get_node_from_key(fmt(KEY_BUCKET))} if self.cluster else {} # one slot, so one node has all of it
     found = [] # (kind, key, redis key)
@@ -255,6 +259,16 @@ class SyncRedis(SyncIPC):
       self.dispatch(kind, None, key, value)
 
   # Acquiring
+
+  async def learn_route(self, auth_id, route_key): # async to match Redis, never suspends
+    if auth_id is not None or not self.is_ready() or route_key in self.routes:
+      return
+    try:
+      if name := self.client.get(fmt(KEY_HASH, route_key)):
+        self.dispatch('hash', None, route_key, name)
+      self.routes.add(route_key)
+    except Exception:
+      self.mark_down('hash read')
 
   def acquire(self, auth_id, key, ticket): # without Redis it's always 0, the request is limited locally
     if not self.is_ready():

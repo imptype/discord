@@ -537,6 +537,8 @@ class BaseRatelimiter:
     broker = current_broker()
     auth_id = GLOBAL_MANAGER.hash_auth(auth) # returns hash or None for no auth like standalone webhook
     subratelimit = get_subratelimit(route, body) # recalculated because a message age can change on retries
+    if self.ipc and self.ipc.lazy_load:
+      await self.ipc.learn_route(auth_id, route.key)
     bucket = self.bucket(route, auth_id, subratelimit)
     token = await bucket.acquire(broker, auth)
     try:

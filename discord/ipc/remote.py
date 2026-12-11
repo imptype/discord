@@ -344,6 +344,8 @@ class RemoteRatelimiterMixin(BaseRatelimiter):
       case 'bucket' | 'block' | 'one_shot': # we may never have used this route, keep its state anyway
         bucket = self.buckets.get((auth_id, key))
         if bucket is None:
+          if self.ipc and self.ipc.lazy_load:
+            return # never used here, ratelimit_enter is the authority when we do
           bucket = self.buckets[(auth_id, key)] = self.create_bucket(auth_id, key)
         getattr(bucket, f'apply_remote_{kind}')(*(value or ()))
         bucket.nudge()

@@ -63,8 +63,8 @@ async def close_resource(resource): # redis-py renamed close() to aclose()
     log.debug('error while closing redis', exc_info = True)
 
 class Redis(IPC):
-  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, use_global_cache = True, **options):
-    super().__init__(use_bucket_cache = use_bucket_cache, use_global_cache = use_global_cache)
+  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, use_global_cache = True, lazy_load = False, **options):
+    super().__init__(use_bucket_cache = use_bucket_cache, use_global_cache = use_global_cache, lazy_load = lazy_load)
     self.url = url
     self.options = {'decode_responses': True, **options} # for redis.asyncio.Redis.from_url
     self.lua = read_lua()
@@ -78,6 +78,7 @@ class Redis(IPC):
     self.catchup_tasks = set() # kept so they aren't garbage collected
     self.inbox_channel = None # set by subscribe_inbox()
     self.tasks = [] # drain, read_loop, janitor
+    self.routes = {} # {(auth_id, route_key): load task}, only used with lazy_load
 
   @classmethod
   def from_client(cls, client, **kwargs): # redis.asyncio.Redis or RedisCluster with decode_responses = True
@@ -273,6 +274,21 @@ class Redis(IPC):
       log.warning(f'could not subscribe to or read the ratelimit state of {auth_id!r}, will try again on its next request', exc_info = True)
       self.loaded.pop(auth_id, None)
 
+  async def learn_route(self, auth_id, route_key): # once per route, concurrent callers share the same load
+    await self.learn(auth_id) # subscribe first so no hash update is missed
+    task = self.routes.get((auth_id, route_key))
+    if task is None:
+      task = self.routes[(auth_id, route_key)] = self.loop.create_task(self.load_route(auth_id, route_key))
+    await asyncio.shield(task)
+
+  async def load_route(self, auth_id, route_key):
+    try:
+      if name := await self.client.get(self.fmt(KEY_HASH, auth_id, route_key)):
+        self.dispatch('hash', auth_id, route_key, name)
+    except Exception:
+      log.warning('could not read a route hash, will try again', exc_info = True)
+      self.routes.pop((auth_id, route_key), None)
+
   async def acquire(self, auth_id, key, ticket, global_limit, bucket, want, global_want):
     leased = bool(global_limit) and self.take_global_lease(auth_id) # a slot booked ahead, nothing to book now
     if leased and not bucket:
@@ -411,6 +427,12 @@ class Redis(IPC):
     return seconds * 1000 + microseconds // 1000
 
   async def read_state(self, auth_id): # on first use and after a reconnect
+    if self.lazy_load: # hashes are read again on each route's next use
+      self.routes = {k: v for k, v in self.routes.items() if k[0] != auth_id}
+      block = await self.client.pttl(self.fmt(KEY_GLOBALBLOCK, auth_id))
+      if block > 0:
+        self.dispatch('global', auth_id, '', block / 1000)
+      return
     now = await self.server_time_ms()
     target = {'target_nodes': self.client.get_node_from_key(self.fmt(KEY_BUCKET, auth_id))} if self.cluster else {} # one slot, so one node has all of it
     found = [] # (kind, key, redis key)
