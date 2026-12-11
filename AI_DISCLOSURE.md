@@ -34,7 +34,7 @@ And on the other hand, AI underdelivers and does these things:
 - D) misses some cases that only a human would spot
 - E) does something inefficiently when there's a better way
 
-In other words, AI can solve problems but it can't design or decorate the solution nicely (the insolvable definition of what makes art), and this is the value of human intervention, and it's why this disclosure file and labelling convention even exists. (The alternative is the AI-slop route.)
+In other words, AI can solve problems but it can't design or decorate the solution nicely (the insolvable definition of what makes art), and this is the value of human intervention, and it's why this disclosure file and labelling convention even exists, the alternative being the AI-slop route.
 
 <!-- References -->
 [`discord/`]: discord/
