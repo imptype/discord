@@ -50,8 +50,6 @@ IPC (see ipc/ folder):
   state across processes. This is helpful in cases like ctx.send() queues in serverless functions.
 - For Sync, IPC has to be started outside with ipc.start() and ipc.stop(), or via a "with:" block.
 - Async pending requests that are suspended on bucket acquire will batch acquire on IPC in one roundtrip.
-- The IPC side lives in ipc/remote.py as mixins that Token, Bucket, SyncBucket and the ratelimiters
-  inherit, so what is left in this file is only what runs the same with or without an IPC.
 - Disclaimer: The IPC related files and entry points were AI-assisted.
 """
 
