@@ -1,12 +1,14 @@
 import mimetypes
-from io import BytesIO
+from io import BytesIO, StringIO
 
 class File:
   def __init__(self, data, filename, *, description = None):
     if isinstance(data, BytesIO):
       data = data.getvalue()
+    elif isinstance(data, StringIO):
+      data = data.getvalue().encode() # to utf-8
     if not isinstance(data, bytes):
-      raise ValueError(f'file data must be bytes or BytesIO, got: {type(data)}')
+      raise ValueError(f'file data must be bytes, BytesIO or StringIO, got: {type(data)}')
     self.data = data
     self.filename = filename
     self.description = description # alt text
