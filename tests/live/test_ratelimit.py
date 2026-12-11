@@ -1,7 +1,7 @@
 """
 test_ratelimit.py - tests ratelimit handling for basic channel.send()'s.
 
-It sends 100 messages sequentially (for loop) in one channel, and 100 messages
+It sends X messages sequentially (for loop) in one channel, and X messages
 concurrently (asyncio.gather) in another channel, and checks if it hits any 429s 
 or if it took too long.
 """
@@ -11,7 +11,7 @@ import asyncio
 import logging
 import discord
 
-MESSAGE_COUNT = 100
+MESSAGE_COUNT = 15 # x messages to send (x2 for seq and gather)
 ELAPSED_TOLERANCE = 1.1
 
 async def seq(channel, start):

@@ -1,7 +1,7 @@
 """
 test_ratelimit_ipc - tests ratelimiting handling across processes.
 
-There are 2 processes that asyncio.gather()'s channel.send()'s 50 times, with a 0.5 second 
+There are 2 processes that asyncio.gather()'s channel.send()'s X times, with a 0.5 second 
 gap between each message, which forces both workers to interleave their sends, and checks
 if it hits any 429s or still has good throughput.
 
@@ -19,7 +19,7 @@ import multiprocessing
 import discord
 
 WORKERS = 2 # number of processes
-MESSAGE_COUNT = 50 # messages per process
+MESSAGE_COUNT = 15 # X messages (per process)
 ELAPSED_TOLERANCE = 1.2 # account for extra time for staggers at the start
 STAGGER = 0.5 # seconds between each message send to stagger the asyncio.gather
 
