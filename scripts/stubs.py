@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'discord'
-STUBS_DIR = ROOT / 'discord-stubs'
+STUBS_DIR = ROOT / 'stubs'
 MARKER = '# TODO'
 TODO = re.compile(r'\bTODO\b')
 SECTION = re.compile(r'^[A-Z][A-Za-z ]*:$')

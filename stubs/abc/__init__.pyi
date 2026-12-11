@@ -6,6 +6,8 @@ from .model import Snowflake as Snowflake
 from .model import PartialModel as PartialModel
 from .model import snowflake_time as snowflake_time
 from .types import MISSING as MISSING
+from .types import run_sync as run_sync
+from .types import wrap_sync as wrap_sync
 from .handler import Handler as Handler
 from .handler import BaseHandler as BaseHandler
 from .component import clean as clean
