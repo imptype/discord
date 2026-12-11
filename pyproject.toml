@@ -1,5 +1,5 @@
 [build-system]
-requires = ['uv_build>=0.13.12,<0.14']
+requires = ['uv_build>=0.13.14,<0.14']
 build-backend = 'uv_build'
 
 [project]
@@ -45,12 +45,12 @@ test-live = [
 format = [ # ty needs pytest and redis to resolve imports
   { include-group = 'test' },
   { include-group = 'redis' },
-  'ty>=1.0.0',
-  'ruff>=0.17.6'
+  'ty>=1.4.0',
+  'ruff>=0.17.7'
 ]
 dev = [
   { include-group = 'format' },
-  'uvicorn>=0.55.0',
+  'uvicorn>=0.56.0',
   'psutil>=7.2.2',
   'pillow>=13.0.0'
 ]
