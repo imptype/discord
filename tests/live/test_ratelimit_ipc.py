@@ -16,14 +16,16 @@ import time
 import asyncio
 import logging
 import multiprocessing
+from io import StringIO
 import discord
 
 WORKERS = 2 # number of processes
-MESSAGE_COUNT = 15 # X messages (per process)
+MESSAGE_COUNT = 10 # X messages (x2 for 2 processes)
+STRESS_MESSAGE_COUNT = 100 # --stress count (x2 for 2 processes)
 ELAPSED_TOLERANCE = 1.2 # account for extra time for staggers at the start
 STAGGER = 0.5 # seconds between each message send to stagger the asyncio.gather
-
-MAX_ELAPSED = WORKERS * MESSAGE_COUNT * ELAPSED_TOLERANCE
+BARRIER_WAIT = 30
+DISCORD_MAX_CHARS = 2000
 
 class Capture(logging.Handler):
   def __init__(self):
@@ -33,7 +35,13 @@ class Capture(logging.Handler):
   def emit(self, record):
     self.messages.append(record.getMessage())
 
-def worker(worker_id, barrier, results, token, application_id, channel_ipc_id):
+async def send_result(channel, text):
+  if len(text) > DISCORD_MAX_CHARS:
+    await channel.send(file = discord.File(StringIO(text), 'results.txt'))
+  else:
+    await channel.send(text)
+
+def worker(worker_id, barrier, results, token, application_id, channel_ipc_id, count, max_elapsed):
   capture = Capture()
   logging.getLogger('discord').addHandler(capture)
   bot = discord.Bot(token = token, application_id = application_id, ipc = discord.Redis())
@@ -45,34 +53,36 @@ def worker(worker_id, barrier, results, token, application_id, channel_ipc_id):
 
   async def main():
     channel = bot.model.partial_channel(channel_ipc_id)
-    await asyncio.to_thread(barrier.wait, 30) # block until all workers are ready, don't block IPC events tho
+    await asyncio.to_thread(barrier.wait, BARRIER_WAIT) # block until all workers are ready, don't block IPC events tho
     start = time.perf_counter()
     lines = await asyncio.gather(*(
       send(channel, n, start)
-      for n in range(1, MESSAGE_COUNT + 1)
+      for n in range(1, count + 1)
     ))
     worker_elapsed = time.perf_counter() - start
-    await asyncio.to_thread(barrier.wait, 30) # block again until all workers are done
-    await channel.send(f'Worker {worker_id + 1} result:\n' + '\n'.join(lines))
+    await asyncio.to_thread(barrier.wait, max_elapsed) # block again until all workers are done, 1 process can be far behind
+    await send_result(channel, f'Worker {worker_id + 1} result:\n' + '\n'.join(lines))
     results.put((worker_elapsed, capture.messages))
 
   bot.headless(main)
 
-def test_ratelimiter_ipc(token, application_id, channel_ipc_id):
+def test_ratelimiter_ipc(is_stress, token, application_id, channel_ipc_id):
+  count = STRESS_MESSAGE_COUNT if is_stress else MESSAGE_COUNT
+  max_elapsed = WORKERS * count * ELAPSED_TOLERANCE
   context = multiprocessing.get_context('spawn')
   barrier = context.Barrier(WORKERS)
   results = context.Queue()
   processes = [
     context.Process(
       target = worker,
-      args = (worker_id, barrier, results, token, application_id, channel_ipc_id)
+      args = (worker_id, barrier, results, token, application_id, channel_ipc_id, count, max_elapsed)
     )
     for worker_id in range(WORKERS)
   ]
   for process in processes:
     process.start()
   for process in processes:
-    process.join(MAX_ELAPSED + 20)
+    process.join(max_elapsed + BARRIER_WAIT) # extra seconds to detect a fall behind from worker's wait
   unfinished = [process for process in processes if process.is_alive()]
   for process in unfinished:
     process.terminate()
@@ -87,7 +97,7 @@ def test_ratelimiter_ipc(token, application_id, channel_ipc_id):
 
   assert not warnings, f'ratelimiter hit warnings: {warnings}'
 
-  assert slowest < MAX_ELAPSED, (
-    f'Took {slowest:.1f}s for {MESSAGE_COUNT} messages on a worker '
-    f'(limit: {MAX_ELAPSED:.1f}s)'
+  assert slowest < max_elapsed, (
+    f'Took {slowest:.1f}s for {count} messages on a worker '
+    f'(limit: {max_elapsed:.1f}s)'
   )

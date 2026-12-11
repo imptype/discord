@@ -1,9 +1,18 @@
 """
-conftest.py - ensures variables exist for live tests.
+conftest.py - ensures variables exist for live tests and adds a --stress arg.
 """
 
 import os
 import pytest
+
+def pytest_addoption(parser):
+  parser.addoption('--stress', action = 'store_true',
+    help = 'use the stress message count in the ratelimit tests'
+  )
+
+def pytest_report_header(config):
+  if config.getoption('--stress'):
+      print('Using stress mode (--stress)')
 
 def env(name, required = True):
   value = os.getenv(name)
@@ -25,6 +34,10 @@ def check_envs(request):
       '\n'.join(f'missing env variable: {name}' for name in missing),
       pytrace = False
     )
+
+@pytest.fixture
+def is_stress(request):
+  return request.config.getoption('--stress')
 
 @pytest.fixture
 def token():
