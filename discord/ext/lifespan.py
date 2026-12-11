@@ -1,5 +1,4 @@
 import time
-import asyncio
 import inspect
 from contextlib import AsyncExitStack, asynccontextmanager
 from ..abc import BaseHandler, LoopMixin, RegistrarMixin
@@ -16,10 +15,11 @@ def lifespan(callback = None, *, name = None): # @discord.lifespan syntax
   return wrap(callback) if callback else wrap
 
 class LifespanMixin(RegistrarMixin, LoopMixin):
-  def __init__(self, *, http, **kwargs):
+  def __init__(self, *, http, ipc = None, **kwargs):
     super().__init__(**kwargs)
     self.registrars[Lifespan] = (self.add_lifespans, self.remove_lifespans)
     self.http = http # made by AppBase, entered on startup
+    self.ipc = ipc # like discord.Redis, starts after http session
     self.stack = AsyncExitStack()
     self.lifespan_handlers = {} # {LifespanHandler: manager, or None if not running}, ordered
     self.started_at = None # time.time() of app start
@@ -61,11 +61,18 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
       if manager := self.lifespan_handlers.pop(handler, None):
         await manager.__aexit__(None, None, None)
 
+  # Public APIs are implemented by AppBase
+  def set_loop(self, loop = None): ...
+  async def fetch(self, is_startup = False): ...
+
   async def startup_lifespans(self):
-    self.loop = asyncio.get_running_loop()
+    self.set_loop()
     self.started_at = time.time()
     try:
       await self.stack.enter_async_context(self.http)
+      await self.fetch(is_startup = True) # will try fill if application id is missing
+      if self.ipc:
+        await self.stack.enter_async_context(self.ipc(self.http.ratelimiter))
       for handler in list(self.lifespan_handlers):
         await self.enter_lifespan(handler)
     except Exception:

@@ -30,7 +30,6 @@ handler.setFormatter(Formatter(
   datefmt = '%H:%M:%S'
 ))
 log.addHandler(handler)
-log.propagate = False
 log.setLevel(logging.INFO)
 
 class LogSettings:

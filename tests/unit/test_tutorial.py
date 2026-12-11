@@ -1,3 +1,7 @@
+"""
+test_tutorial.py - tests if the Tutorial code works.
+"""
+
 import asyncio
 from typing import assert_type
 from unittest.mock import AsyncMock, MagicMock

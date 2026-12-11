@@ -1,11 +1,7 @@
 import os
 import discord
 
-app = discord.App(
-  public_key = os.environ['PUBLIC_KEY'],
-  token = os.environ['TOKEN'],
-  application_id = os.environ['APPLICATION_ID']
-)
+app = discord.App(token = os.environ['TOKEN'])
 
 @app.command.slash()
 async def ping(interaction):

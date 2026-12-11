@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import orjson
 from nacl.signing import VerifyKey
 from nacl.exceptions import BadSignatureError
@@ -7,11 +8,25 @@ from ..models.params import Payload
 from .server import serve
 from .handler import handler
 
+log = logging.getLogger(__name__)
+
 class App(AppBase):
-  def __init__(self, public_key, token = None, application_id = None, reload = False):
-    super().__init__(token, application_id, reload)
-    self.verify_key = VerifyKey(bytes.fromhex(public_key))
+  def __init__(self, public_key = None, token = None, application_id = None, reload = False, ipc = None):
+    if not public_key and not token:
+      raise ValueError('Expecting at least a public_key or a token param (which fetches public_key internally)')
+    super().__init__(token, application_id, reload, ipc = ipc)
+    self.verify_key = VerifyKey(bytes.fromhex(public_key)) if public_key else None # None = fetched on startup
     self.pending_interactions = {} # {interaction id: (response_future, response_ack_future)}
+
+  async def fetch(self, is_startup = False):
+    if is_startup and self.verify_key:
+      return
+    data = await super().fetch(is_startup)
+    public_key = data['verify_key']
+    if not self.verify_key:
+      self.verify_key = VerifyKey(bytes.fromhex(public_key))
+      log.info(f'set public key: {public_key}')
+    return data
 
   def run(self, host = '127.0.0.1', port = 8000):
     try:
@@ -54,6 +69,9 @@ class App(AppBase):
       return
     if scope['path'] != '/interactions' or scope['method'] != 'POST':
       return await self.respond(send, HTTPStatus.NOT_FOUND_404, {'error': 'not found'})
+    if self.verify_key is None: # the public key is fetched on startup, so the lifespan never ran
+      log.error('the public key is not loaded yet, was the app startup (lifespan) skipped?')
+      return await self.respond(send, HTTPStatus.INTERNAL_SERVER_ERROR_500, {'error': 'app not started'})
 
     body = b''
     while True: # TODO: add security

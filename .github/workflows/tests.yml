@@ -2,11 +2,38 @@ name: Tests
 on:
   push:
     branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 jobs:
-  tests:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
-      - run: uv run --locked pytest
+      - run: uv run --locked pytest tests/unit
       - run: uv run --locked ty check tests/
+
+  live:
+    needs: unit
+    runs-on: ubuntu-latest
+    environment:
+      name: Live Tests
+      deployment: false
+    services:
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+    env:
+      TEST_TOKEN: ${{ secrets.TEST_TOKEN }}
+      TEST_APPLICATION_ID: ${{ vars.TEST_APPLICATION_ID }}
+      TEST_CHANNEL_SEQ: ${{ vars.TEST_CHANNEL_SEQ_ID }}
+      TEST_CHANNEL_GATHER: ${{ vars.TEST_CHANNEL_GATHER_ID }}
+      TEST_CHANNEL_IPC: ${{ vars.TEST_CHANNEL_IPC_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+      - run: uv run --locked pytest tests/live

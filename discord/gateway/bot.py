@@ -16,8 +16,8 @@ class BotCommandProxy(CommandProxy):
     return self.__getattr__('__call__')(*args, **kwargs)
 
 class Bot(AppBase):
-  def __init__(self, token, application_id = None, intents = DEFAULT_INTENTS, prefix = '!', reload = False):
-    super().__init__(token, application_id, reload)
+  def __init__(self, token, application_id = None, intents = DEFAULT_INTENTS, prefix = '!', reload = False, ipc = None):
+    super().__init__(token, application_id, reload, ipc = ipc)
     self.intents = intents
     self.prefix = prefix
     self.connection = Connection(self.http, token, intents, self.on_event)
