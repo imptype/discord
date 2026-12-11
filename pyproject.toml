@@ -39,7 +39,8 @@ redis = [
 ]
 test-live = [
   { include-group = 'test' },
-  { include-group = 'redis' }
+  { include-group = 'redis' },
+  'pytest-xdist>=3.8.0'
 ]
 format = [ # ty needs pytest and redis to resolve imports
   { include-group = 'test' },
