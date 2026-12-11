@@ -37,17 +37,19 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
 
   Attributes:
     http: The app's HTTPClient.
+    ipc: TODO
     stack: TODO
     lifespan_handlers: TODO
     started_at: TODO
   """
 
   http: HTTPClient
+  ipc: Any # TODO
   stack: AsyncExitStack
   lifespan_handlers: Any # TODO
   started_at: Any # TODO
 
-  def __init__(self, *, http, **kwargs) -> None: ... # TODO
+  def __init__(self, *, http, ipc = ..., **kwargs) -> None: ... # TODO
 
   def lifespan(self, callback = ...) -> Any: # TODO
     """
@@ -88,6 +90,28 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
 
     Args:
       *handlers: TODO
+
+    Returns:
+      TODO
+    """
+
+  def set_loop(self, loop = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      loop: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def fetch(self, is_startup = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      is_startup: TODO
 
     Returns:
       TODO

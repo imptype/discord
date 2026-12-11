@@ -83,7 +83,7 @@ class EventIntents(Enum):
   MESSAGE_POLL_VOTE_REMOVE = ...
 
 class Event(Handler):
-  gateway_name: Any # TODO
+  gateway_name: Any
 
   def __init__(self, callback = ..., name: str | None = ...) -> None: ...
 

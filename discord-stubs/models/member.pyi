@@ -1,4 +1,5 @@
 from typing import Any
+from .user import User
 from .user import PartialUser
 
 class PartialMember(PartialUser):
@@ -29,27 +30,25 @@ class PartialMember(PartialUser):
       TODO
     """
 
-class Member(PartialMember):
+class Member(User, PartialMember):
   """
   TODO
 
   Attributes:
     data: TODO
-    username: TODO
     joined_at: TODO
   """
 
   data: Any # TODO
-  username: Any # TODO
   joined_at: Any # TODO
 
-  def __init__(self, app, payload, *, user = ..., guild = ...) -> None: # TODO
+  def __init__(self, app, payload, *, author_payload = ..., guild = ...) -> None: # TODO
     """
     TODO
 
     Args:
       app: TODO
       payload: TODO
-      user: TODO
+      author_payload: TODO
       guild: TODO
     """

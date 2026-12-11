@@ -2,16 +2,16 @@ from typing import Any
 from .enums import InteractionType
 
 class InteractionResult:
-  data: Any # TODO
-  interaction_id: Any # TODO
+  data: Any
+  interaction_id: Any
   interaction_type: InteractionType
-  activity_instance_id: Any # TODO
-  response_message_id: Any # TODO
-  response_message_loading: Any # TODO
-  response_message_ephemeral: Any # TODO
-  resource_type: Any # TODO
-  activity_instance: Any # TODO
-  message: Any # TODO
+  activity_instance_id: Any
+  response_message_id: Any
+  response_message_loading: Any
+  response_message_ephemeral: Any
+  resource_type: Any
+  activity_instance: Any
+  message: Any
 
   def __init__(self, app, data) -> None: ...
 

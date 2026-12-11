@@ -1,8 +1,8 @@
 from typing import Any
 
 class BaseHandler:
-  callback: Any # TODO
-  name: Any # TODO
+  callback: Any
+  name: Any
 
   def __init__(self, callback = ..., name = ...) -> None: ...
 

@@ -1,7 +1,7 @@
 from typing import Any
 
 class IntentFlag:
-  bit: Any # TODO
+  bit: Any
 
   def __init__(self, bit) -> None: ...
 

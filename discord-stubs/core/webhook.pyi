@@ -5,8 +5,8 @@ from collections.abc import Coroutine
 from ..abc import PartialModel
 
 class BaseWebhook(PartialModel):
-  token: Any # TODO
-  http: Any # TODO
+  token: Any
+  http: Any
 
   def __init__(self, webhook_id, token = ..., app = ..., http = ...) -> None: ...
 

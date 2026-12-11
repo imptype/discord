@@ -1,0 +1,182 @@
+from typing import Any
+
+def current_broker() -> Any: ...
+
+class BrokerMeta(type):
+  async def __aenter__(cls) -> Any: ...
+
+  async def __aexit__(cls, *exc_info) -> Any: ...
+
+  def __enter__(cls) -> Any: ...
+
+  def __exit__(cls, *exc_info) -> Any: ...
+
+class Broker(metaclass=BrokerMeta):
+  """
+  TODO
+  """
+
+  def delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """
+
+  def after_delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """
+
+  def __enter__(self) -> Any:
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def __exit__(self, *exc_info) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      *exc_info: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def __aenter__(self) -> Any:
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  async def __aexit__(self, *exc_info) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      *exc_info: TODO
+
+    Returns:
+      TODO
+    """
+
+class BurstBroker(Broker):
+  """
+  TODO
+  """
+
+  def delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """
+
+class GroupBroker(Broker):
+  """
+  TODO
+
+  Attributes:
+    size: TODO
+  """
+
+  size: int
+
+  def __init__(self, size = ...) -> None: # TODO
+    """
+    TODO
+
+    Args:
+      size: TODO
+    """
+
+  def delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """
+
+  def after_delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """
+
+class SpreadBroker(GroupBroker):
+  """
+  TODO
+  """
+
+  def __init__(self) -> None:
+    """
+    TODO
+    """
+
+class TwinBroker(GroupBroker):
+  """
+  TODO
+  """
+
+  def __init__(self) -> None:
+    """
+    TODO
+    """
+
+class DelayBroker(Broker):
+  """
+  TODO
+
+  Attributes:
+    seconds: TODO
+  """
+
+  seconds: Any # TODO
+
+  def __init__(self, seconds) -> None: # TODO
+    """
+    TODO
+
+    Args:
+      seconds: TODO
+    """
+
+  def delay(self, bucket) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      bucket: TODO
+
+    Returns:
+      TODO
+    """

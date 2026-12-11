@@ -137,7 +137,7 @@ class SignalWaiter:
     """
 
 class SignalModule:
-  app: Any # TODO
+  app: Any
 
   def __init__(self, app) -> None: ...
 

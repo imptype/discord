@@ -71,12 +71,12 @@ class InteractionCommand(BaseCommand):
     """
 
 class SlashNode:
-  callback: Any # TODO
-  name: Any # TODO
-  description: Any # TODO
-  options: Any # TODO
-  level: Any # TODO
-  subcommands: Any # TODO
+  callback: Any
+  name: Any
+  description: Any
+  options: Any
+  level: Any
+  subcommands: Any
   autocomplete: Any
 
   def __init__(self, callback = ..., name = ..., description = ..., options = ..., level = ...) -> None: ...
@@ -234,8 +234,8 @@ class CommandNamespace:
 command_namespace: CommandNamespace
 
 class CommandProxy:
-  app: Any # TODO
-  target: Any # TODO
+  app: Any
+  target: Any
 
   def __init__(self, app, target) -> None: ...
 

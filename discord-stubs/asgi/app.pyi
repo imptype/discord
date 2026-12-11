@@ -14,7 +14,7 @@ class App(AppBase):
   verify_key: VerifyKey
   pending_interactions: Any # TODO
 
-  def __init__(self, public_key, token = ..., application_id = ..., reload = ...) -> None: # TODO
+  def __init__(self, public_key = ..., token = ..., application_id = ..., reload = ..., ipc = ...) -> None: # TODO
     """
     TODO
 
@@ -23,6 +23,18 @@ class App(AppBase):
       token: TODO
       application_id: TODO
       reload: TODO
+      ipc: TODO
+    """
+
+  async def fetch(self, is_startup = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      is_startup: TODO
+
+    Returns:
+      TODO
     """
 
   def run(self, host = ..., port = ...) -> Any: # TODO

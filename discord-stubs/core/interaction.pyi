@@ -13,8 +13,8 @@ def resolve_option(interaction, option) -> Any: ...
 def parse_options(interaction, is_autocomplete = ...) -> Any: ...
 
 class OriginalInteractionMessage:
-  interaction: Any # TODO
-  app: Any # TODO
+  interaction: Any
+  app: Any
 
   def __init__(self, interaction) -> None: ...
 
@@ -168,7 +168,7 @@ class ComponentInteraction(Interaction):
     """
 
 class SelectInteraction(ComponentInteraction):
-  values: Any # TODO
+  values: Any
 
   def __init__(self, data, app, is_from_http, select) -> None: ...
 

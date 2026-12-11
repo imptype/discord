@@ -1,10 +1,10 @@
 from typing import Any
 
 class Route:
-  method: Any # TODO
-  path: Any # TODO
-  key: Any # TODO
-  major: Any # TODO
+  method: Any
+  path: Any
+  key: Any
+  major: Any
 
   def __init__(self, method, path, **params) -> None: ...
 

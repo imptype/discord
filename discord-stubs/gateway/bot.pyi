@@ -27,7 +27,7 @@ class Bot(AppBase):
   command_handlers: Any # TODO
   ready_at: Any # TODO
 
-  def __init__(self, token, application_id = ..., intents = ..., prefix = ..., reload = ...) -> None: # TODO
+  def __init__(self, token, application_id = ..., intents = ..., prefix = ..., reload = ..., ipc = ...) -> None: # TODO
     """
     TODO
 
@@ -37,6 +37,7 @@ class Bot(AppBase):
       intents: TODO
       prefix: TODO
       reload: TODO
+      ipc: TODO
     """
 
   def set_proxy(self) -> Any: # TODO

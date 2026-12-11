@@ -31,17 +31,17 @@ def format_debug(payload, redact = ...) -> Any: ...
 
 class Connection:
   ws: aiohttp.ClientWebSocketResponse
-  http: Any # TODO
-  token: Any # TODO
-  masked_token: Any # TODO
-  intents: Any # TODO
-  on_event: Any # TODO
-  sequence: Any # TODO
-  session_id: Any # TODO
-  resume_url: Any # TODO
-  heartbeat_task: Any # TODO
+  http: Any
+  token: Any
+  masked_token: Any
+  intents: Any
+  on_event: Any
+  sequence: Any
+  session_id: Any
+  resume_url: Any
+  heartbeat_task: Any
   acked: bool
-  last_beat: Any # TODO
+  last_beat: Any
 
   def __init__(self, http, token, intents, on_event) -> None: ...
 

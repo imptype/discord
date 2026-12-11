@@ -9,16 +9,18 @@ class Task(Handler):
   Attributes:
     seconds: TODO
     autostart: TODO
+    eager_start: TODO
     app: TODO
     runner: TODO
   """
 
   seconds: Any # TODO
   autostart: Any # TODO
-  app: Any # TODO
+  eager_start: Any # TODO
+  app: Any
   runner: Any # TODO
 
-  def __init__(self, callback = ..., name = ..., *, seconds, autostart = ...) -> None: # TODO
+  def __init__(self, callback = ..., name = ..., *, seconds, autostart = ..., eager_start = ...) -> None: # TODO
     """
     TODO
 
@@ -27,6 +29,7 @@ class Task(Handler):
       name: TODO
       seconds: TODO
       autostart: TODO
+      eager_start: TODO
     """
 
   def start(self) -> Any: # TODO
@@ -45,15 +48,7 @@ class Task(Handler):
       TODO
     """
 
-  async def run(self) -> Any: # TODO
-    """
-    TODO
-
-    Returns:
-      TODO
-    """
-
-def task(callback = ..., *, name = ..., seconds, autostart = ...) -> Any: # TODO
+def task(callback = ..., *, name = ..., seconds, autostart = ..., eager_start = ...) -> Any: # TODO
   """
   TODO
 
@@ -62,6 +57,7 @@ def task(callback = ..., *, name = ..., seconds, autostart = ...) -> Any: # TODO
     name: TODO
     seconds: TODO
     autostart: TODO
+    eager_start: TODO
 
   Returns:
     TODO
@@ -81,7 +77,7 @@ class TaskMixin(RegistrarMixin):
 
   def __init__(self, **kwargs) -> None: ... # TODO
 
-  def task(self, callback = ..., *, name = ..., seconds, autostart = ...) -> Any: # TODO
+  def task(self, callback = ..., *, name = ..., seconds, autostart = ..., eager_start = ...) -> Any: # TODO
     """
     TODO
 
@@ -90,6 +86,7 @@ class TaskMixin(RegistrarMixin):
       name: TODO
       seconds: TODO
       autostart: TODO
+      eager_start: TODO
 
     Returns:
       TODO

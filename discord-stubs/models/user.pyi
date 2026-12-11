@@ -29,16 +29,19 @@ class User(PartialUser):
   Attributes:
     data: TODO
     username: TODO
+    bot: TODO
   """
 
   data: Any # TODO
   username: Any # TODO
+  bot: Any # TODO
 
-  def __init__(self, app, payload) -> None: # TODO
+  def __init__(self, app, payload, **kwargs) -> None: # TODO
     """
     TODO
 
     Args:
       app: TODO
       payload: TODO
+      **kwargs: TODO
     """

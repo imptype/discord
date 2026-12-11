@@ -57,6 +57,7 @@ class Message(PartialMessage):
     data: TODO
     guild: TODO
     content: TODO
+    webhook_id: TODO
     flags: TODO
     edited_at: TODO
     author: TODO
@@ -65,6 +66,7 @@ class Message(PartialMessage):
   data: Any # TODO
   guild: Any # TODO
   content: Any # TODO
+  webhook_id: Any # TODO
   flags: MessageFlags
   edited_at: Any # TODO
   author: Member

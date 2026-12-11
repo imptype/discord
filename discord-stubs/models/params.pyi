@@ -7,8 +7,8 @@ def view_params(body, view) -> Any: ...
 def encode_part(boundary, name, data, filename = ..., content_type = ...) -> Any: ...
 
 class Payload:
-  body: Any # TODO
-  files: Any # TODO
+  body: Any
+  files: Any
 
   def __init__(self, body, files = ...) -> None: ...
 
