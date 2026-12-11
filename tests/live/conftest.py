@@ -12,7 +12,7 @@ def pytest_addoption(parser):
 
 def pytest_report_header(config):
   if config.getoption('--stress'):
-      print('Using stress mode (--stress)')
+    print('Using stress mode (--stress)')
 
 def env(name, required = True):
   value = os.getenv(name)
