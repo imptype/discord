@@ -1,6 +1,4 @@
-from typing import Any, Concatenate
-from collections.abc import Callable, Coroutine
-from ..abc import PartialModel, MISSING
+from ..abc import PartialModel, wrap_sync, MISSING
 from ..models import Message, edit_params, send_params, RESPONSE_MESSAGE_FLAGS
 from .http import HTTPClient
 
@@ -115,16 +113,6 @@ class FollowupWebhook(BaseWebhook):
     )
     if wait:
       return self.app.model.message(data)
-
-type Method[**P, R] = Callable[Concatenate[Any, P], R]
-def wrap_sync[**P, R](method: Method[P, Coroutine[Any, Any, R]]) -> Method[P, R]:
-  def wrapper(self, *args, **kwargs):
-    try:
-      method(self.webhook, *args, **kwargs).send(None)
-    except StopIteration as stop:
-      return stop.value
-    raise RuntimeError('coroutine tried to suspend')
-  return wrapper
 
 class SyncWebhook:
   def __init__(self, webhook_id, token = None):
