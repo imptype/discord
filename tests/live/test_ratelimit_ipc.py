@@ -45,14 +45,14 @@ def worker(worker_id, barrier, results, token, application_id, channel_ipc_id):
 
   async def main():
     channel = bot.model.partial_channel(channel_ipc_id)
-    barrier.wait(30) # block until all workers are ready
+    await asyncio.to_thread(barrier.wait, 30) # block until all workers are ready, don't block IPC events tho
     start = time.perf_counter()
     lines = await asyncio.gather(*(
       send(channel, n, start)
       for n in range(1, MESSAGE_COUNT + 1)
     ))
     worker_elapsed = time.perf_counter() - start
-    barrier.wait(30) # block again until all workers are done
+    await asyncio.to_thread(barrier.wait, 30) # block again until all workers are done
     await channel.send(f'Worker {worker_id + 1} result:\n' + '\n'.join(lines))
     results.put((worker_elapsed, capture.messages))
 
