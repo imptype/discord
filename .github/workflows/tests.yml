@@ -13,8 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
-      - run: uv run --locked pytest tests/unit
-      - run: uv run --locked ty check tests/
+      - run: uv run --locked --no-default-groups --group test pytest tests/unit
 
   live:
     needs: unit
@@ -36,4 +35,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
-      - run: uv run --locked pytest tests/live
+      - run: uv run --locked --no-default-groups --group test-live pytest tests/live

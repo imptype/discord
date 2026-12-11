@@ -8,4 +8,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
-      - run: uv run --locked python scripts/format.py --check
+      - run: uv run --locked --no-default-groups --group format ty check
+      - run: uv run --locked --no-default-groups --group format python scripts/format.py --check

@@ -30,15 +30,28 @@ module-name = [
 module-root = ''
 
 [dependency-groups]
-dev = [
+test = [
+  'pytest>=9.2.0',
+  'pytest-asyncio>=1.5.0'
+]
+redis = [
+  'redis>=8.2.0'
+]
+test-live = [
+  { include-group = 'test' },
+  { include-group = 'redis' }
+]
+format = [ # ty needs pytest and redis to resolve imports
+  { include-group = 'test' },
+  { include-group = 'redis' },
   'ty>=1.0.0',
-  'ruff>=0.17.6',
+  'ruff>=0.17.6'
+]
+dev = [
+  { include-group = 'format' },
   'uvicorn>=0.55.0',
   'psutil>=7.2.2',
-  'pillow>=13.0.0',
-  'pytest>=9.2.0',
-  'pytest-asyncio>=1.5.0',
-  'redis>=8.2.0'
+  'pillow>=13.0.0'
 ]
 
 [tool.ruff]
