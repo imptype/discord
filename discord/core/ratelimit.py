@@ -1,4 +1,4 @@
-# This file was 50% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 50% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
 ratelimit.py - Contains the code that handles Discord's ratelimits.
 

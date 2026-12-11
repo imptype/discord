@@ -1,4 +1,4 @@
-# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
 base.py - base classes for IPC backends (only Redis for now, see redis/).
 

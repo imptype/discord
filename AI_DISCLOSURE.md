@@ -1,12 +1,12 @@
 # AI Disclosure
 This repository uses AI to write code in some files.
 
-It's important to disclose which files were written by AI, in order to save humans effort in understanding code that was never written by a human and thus was never really human-readable in the first place (and this has always been the flaw of using AI).
+It's important to disclose which files were written by AI, in order to save humans the effort in understanding code that was never written by a human and thus was never really human-readable in the first place (and this has always been the fundamental flaw of using AI).
 
 ## How is AI disclosed?
 This comment will be at the top of any `.py` file if it was written by AI:
 ```py
-# This file was x% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was x% AI-assisted (See the `AI_DISCLOSURE.md` file for more information).
 ```
 The percentage `x%` is an estimation of how many AI-written lines are in the file.
 
@@ -34,7 +34,7 @@ And on the other hand, AI underdelivers and does these things:
 - D) misses some cases that only a human would spot
 - E) does something inefficiently when there's a better way
 
-So to find the sweet spot, AI code needs human intervention. This ensures the codebase won't devolve into AI slop and will still hold a level of quality.
+In other words, AI can solve problems but it can't design or decorate the solution nicely (the insolvable definition of what makes art), and this is the value of human intervention, and it's why this disclosure file and labelling convention even exists. (The alternative is the AI-slop route.)
 
 <!-- References -->
 [`discord/`]: discord/

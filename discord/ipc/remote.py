@@ -1,4 +1,4 @@
-# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
 remote.py - the IPC side of the ratelimiter, mixed into Token, Bucket, SyncBucket and the ratelimiters in core/ratelimit.py.
 

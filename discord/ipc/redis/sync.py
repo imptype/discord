@@ -1,4 +1,4 @@
-# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
 sync.py - Redis backend for the sync ratelimiter (only SyncWebhook uses it), blocking, no threads.
 Same ratelimit.lua and keys as client.py, so sync and async processes share buckets.

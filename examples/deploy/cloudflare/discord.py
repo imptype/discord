@@ -1,4 +1,4 @@
-# This file was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for more information).
 """
 discord.py - stripped down version of our library, for Python 3.14.
 """

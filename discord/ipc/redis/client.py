@@ -1,4 +1,4 @@
-# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for an explanation).
+# This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
 client.py - Redis backend for the async IPC, shares ratelimit state between processes.
 
