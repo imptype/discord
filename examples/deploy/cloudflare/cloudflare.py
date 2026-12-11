@@ -1,5 +1,5 @@
 import os
-from workers import asgi, env # ty: ignore[unresolved-import]
+from workers import asgi, env # ty: ignore[import-not-found]
 
 # Inject Cloudflare environment variables
 os.environ['PUBLIC_KEY'] = env.PUBLIC_KEY
