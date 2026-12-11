@@ -30,9 +30,9 @@ jobs:
     env:
       TEST_TOKEN: ${{ secrets.TEST_TOKEN }}
       TEST_APPLICATION_ID: ${{ vars.TEST_APPLICATION_ID }}
-      TEST_CHANNEL_SEQ: ${{ vars.TEST_CHANNEL_SEQ_ID }}
-      TEST_CHANNEL_GATHER: ${{ vars.TEST_CHANNEL_GATHER_ID }}
-      TEST_CHANNEL_IPC: ${{ vars.TEST_CHANNEL_IPC_ID }}
+      TEST_CHANNEL_SEQ_ID: ${{ vars.TEST_CHANNEL_SEQ_ID }}
+      TEST_CHANNEL_GATHER_ID: ${{ vars.TEST_CHANNEL_GATHER_ID }}
+      TEST_CHANNEL_IPC_ID: ${{ vars.TEST_CHANNEL_IPC_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
