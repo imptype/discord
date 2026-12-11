@@ -78,7 +78,7 @@ class HTTPClient(API):
     self,
     route: Route,
     *,
-    body: Any = None, # a Payload | dict | None
+    body: Payload | dict | None = None,
     authorize: bool | str = False,
     reason: str | None = None,
     **params: Any
