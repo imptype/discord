@@ -590,14 +590,15 @@ def stub_variable(member, indent, old, old_lines):
     old_annotation = getattr(old_node, 'annotation', None)
     if old_annotation is not None:
       text = ast.unparse(old_annotation)
-      if not (text == 'Any' and MARKER in old_lines[old_node.lineno - 1]):
+      if not (text == 'Any' and (member.light or MARKER in old_lines[old_node.lineno - 1])):
         return [f'{indent}{member.name}: {text}']
   match infer(member):
     case ('annotation', text):
       return [f'{indent}{member.name}: {text}']
     case ('alias', text):
       return [f'{indent}{member.name} = {text}']
-  return [f'{indent}{member.name}: Any {MARKER}']  # always marked, an Any hides gaps from type checkers
+  todo = '' if member.light else f' {MARKER}'  # internal classes get no TODO
+  return [f'{indent}{member.name}: Any{todo}']
 
 def is_enum(node):
   return any(ast.unparse(base).split('.')[-1] in ENUM_BASES for base in node.bases)
