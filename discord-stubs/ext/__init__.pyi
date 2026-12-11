@@ -7,6 +7,7 @@ from .color import color as color
 from .color import colour as colour
 from .broker import Broker as Broker
 from .broker import TwinBroker as TwinBroker
+from .broker import BrokerEvent as BrokerEvent
 from .broker import BurstBroker as BurstBroker
 from .broker import DelayBroker as DelayBroker
 from .broker import GroupBroker as GroupBroker

@@ -1,4 +1,9 @@
+from enum import StrEnum
 from typing import Any
+
+class BrokerEvent(StrEnum):
+  BEFORE_SEND = ...
+  AFTER_SEND = ...
 
 def current_broker() -> Any: ...
 
@@ -14,7 +19,41 @@ class BrokerMeta(type):
 class Broker(metaclass=BrokerMeta):
   """
   TODO
+
+  Attributes:
+    handlers: TODO
   """
+
+  handlers: Any # TODO
+
+  def __init__(self) -> None:
+    """
+    TODO
+    """
+
+  def event(self, callback = ..., *, name = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      callback: TODO
+      name: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def run_event(self, name, *args) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      name: TODO
+      *args: TODO
+
+    Returns:
+      TODO
+    """
 
   def delay(self, bucket) -> Any: # TODO
     """
