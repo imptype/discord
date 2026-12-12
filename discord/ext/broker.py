@@ -151,7 +151,7 @@ class ParentBroker(Broker): # a broker that wraps the above brokers like ParentB
     super().__init__()
     if isinstance(inner_broker, ParentBroker):
       raise TypeError('ParentBroker cannot wrap itself!')
-    self.inner_broker = inner_broker
+    self.inner_broker = inner_broker or DEFAULT_BROKER
 
   def delay(self, bucket):
     return self.inner_broker.delay(bucket) if self.inner_broker else 0
@@ -165,4 +165,16 @@ class ParentBroker(Broker): # a broker that wraps the above brokers like ParentB
     if self.inner_broker:
       await self.inner_broker.run_event(name, *args)
 
-DEFAULT_BROKER = BurstBroker()
+class BrokerNamespace:
+  def __init__(self):
+    self.burst = BurstBroker
+    self.spread = SpreadBroker
+    self.twin = TwinBroker
+    self.delay = DelayBroker
+
+class BrokerMixin:
+  def __init__(self, **kwargs):
+    super().__init__(**kwargs)
+    self.broker = BrokerNamespace()
+
+DEFAULT_BROKER = BurstBroker() # not expecting @broker.inner_broker.event usage

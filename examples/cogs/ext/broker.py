@@ -7,6 +7,7 @@ MESSAGE_COUNT = 15
 
 # This helps time the "async with discord.Broker:" sends, but in normal
 # use there's no need to define a broker variable and touch @events at all
+# The other syntax is "app.broker.spread" etc from app object.
 async def gather(context, name, broker):
   lines = []
   start = time.perf_counter()
