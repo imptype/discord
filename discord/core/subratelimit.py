@@ -33,7 +33,7 @@ def get_subratelimit(route, body):
       return Subratelimit.STRICT_EDIT_CHANNEL
   elif route.key == DELETE_MESSAGE:
     message_id = route.path.rpartition('/')[2]
-    age = datetime.now(UTC) - snowflake_time(message_id).total_seconds()
+    age = (datetime.now(UTC) - snowflake_time(message_id)).total_seconds()
     if age < MESSAGE_AGE_YOUNG:
       return Subratelimit.LENIENT_DELETE_MESSAGE
     if age >= MESSAGE_AGE_OLD:
