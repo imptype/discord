@@ -20,6 +20,7 @@ import logging
 from typing import Any
 import orjson
 from ..base import SyncIPC
+from .broker import RedisBroker
 from .client import is_route_key, read_lua, BUCKET_KINDS, CHANNEL, DEFAULT_ID, KEY_BUCKET, KEY_HASH, KEY_QUEUE, KEY_ROUTE, SUBSCRIBE_TIMEOUT, WIRE_VERSION
 
 log = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ def close_resource(resource):
 class SyncRedis(SyncIPC):
   def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, lazy_load = False, **options):
     super().__init__(use_bucket_cache = use_bucket_cache, lazy_load = lazy_load)
+    self.broker = RedisBroker
     self.url = url
     self.options = {'decode_responses': True, **options} # for redis.Redis.from_url
     self.lua = read_lua()

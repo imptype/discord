@@ -18,6 +18,7 @@ from typing import Any
 from pathlib import Path
 import orjson
 from ..base import IPC
+from .broker import RedisBroker
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +66,7 @@ async def close_resource(resource): # redis-py renamed close() to aclose()
 class Redis(IPC):
   def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, use_global_cache = True, lazy_load = False, **options):
     super().__init__(use_bucket_cache = use_bucket_cache, use_global_cache = use_global_cache, lazy_load = lazy_load)
+    self.broker = RedisBroker
     self.url = url
     self.options = {'decode_responses': True, **options} # for redis.asyncio.Redis.from_url
     self.lua = read_lua()
