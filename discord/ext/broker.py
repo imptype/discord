@@ -146,4 +146,23 @@ class DelayBroker(Broker):
       return 0
     return max(bucket.last_sent + self.seconds - bucket.ratelimiter.now(), 0)
 
+class ParentBroker(Broker): # a broker that wraps the above brokers like ParentBroker(SpeadBroker())
+  def __init__(self, inner_broker = None):
+    super().__init__()
+    if isinstance(inner_broker, ParentBroker):
+      raise TypeError('ParentBroker cannot wrap itself!')
+    self.inner_broker = inner_broker
+
+  def delay(self, bucket):
+    return self.inner_broker.delay(bucket) if self.inner_broker else 0
+
+  def after_delay(self, bucket):
+    if self.inner_broker:
+      self.inner_broker.after_delay(bucket)
+
+  async def run_event(self, name, *args):
+    await super().run_event(name, *args)
+    if self.inner_broker:
+      await self.inner_broker.run_event(name, *args)
+
 DEFAULT_BROKER = BurstBroker()
