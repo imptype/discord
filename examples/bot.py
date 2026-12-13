@@ -39,6 +39,7 @@ async def lifespan():
     # 'cogs.ext.lifespan',  # example of lifespan in a cog
     # 'cogs.ext.signal'     # example of signals (custom events)
     # 'cogs.ext.broker'     # example of brokers (control bursting out requests)
+    # 'cogs.ext.ratelimit'  # example of custom ratelimits (has broker support)
   )
 
   # You can also import and add stuff directly (add_events/commands/lifespans/components/views etc.)

@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from ..ext import BrokerMixin, CogMixin, Lifespan, LifespanMixin, SchedulerMixin, SignalMixin, TaskMixin
+from ..ext import BrokerMixin, CogMixin, CustomRatelimitMixin, Lifespan, LifespanMixin, SchedulerMixin, SignalMixin, TaskMixin
 from .http import HTTPClient
 from .command import CommandMixin
 from .factory import ModelFactory
@@ -8,7 +8,7 @@ from .component import ComponentMixin
 
 log = logging.getLogger(__name__)
 
-class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, SchedulerMixin, BrokerMixin):
+class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
   def __init__(self, token = None, application_id = None, reload = False, ipc = None):
     super().__init__(http = HTTPClient(token, application_id), reload = reload, ipc = ipc)
     self.lifespan_handlers[Lifespan(self.task_lifespan)] = None
