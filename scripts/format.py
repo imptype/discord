@@ -14,7 +14,7 @@ Step 2. Applies this code styling on `.py` files:
 5. Enforce import order (see below).
 6. Enforce this method order: __init__, normal methods, dunder methods.
 7. Enforce whitespace rules (see below).
-4. Enforce at most 1 blank line in a row. (Skips strings.)
+8. Enforce at most 1 blank line in a row. (Skips strings.)
 
 Step 3. Report bad names in `.py` files (expects you to fix them manually):
 1. Classes and type aliases must start with a capital letter (PascalCase).
