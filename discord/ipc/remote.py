@@ -23,7 +23,6 @@ Examples:
     await channel.send('hi')
 """
 
-import time
 import asyncio
 from typing import TYPE_CHECKING
 from contextlib import contextmanager
