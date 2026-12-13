@@ -2,53 +2,55 @@
 """
 format.py - Custom formatter for this repo.
 
-First it runs Ruff check to achieve the following:
+Step 1. Runs `ruff check` according to `pyproject.toml` on `.py` and `.pyi` files:
 1. Check for outdated syntax, like Union[int, str] vs int | str.
 2. Check for likely bugs and bad patterns (flake8-bugbear), like mutable default arguments.
 
-Then it runs some extra things outside (on *.py files; *.pyi stub files only get rule 8, the
-import sorting, because stubs.py already writes the rest in the right style):
+Step 2. Applies this code styling on `.py` files:
+1. Enforce single quotes. (Skips multiline strings and nested quotes.)
+2. Removes trailing commas before ) ] }. (Skips one item tuples, etc.)
+3. Enforce a space before and after operators like =. (Skips unary -x and *args syntax.)
+4. Enforce 2-space indents. 
+5. Enforce import order (see below).
+6. Enforce this method order: __init__, normal methods, dunder methods.
+7. Enforce whitespace rules (see below).
+4. Enforce at most 1 blank line in a row. (Skips strings.)
+
+Step 3. Report bad names in `.py` files (expects you to fix them manually):
+1. Classes and type aliases must start with a capital letter (PascalCase).
+2. Functions and variable names are snake_case, with each "part" all lower_CASE or UPPER_case.
+- For the above, skip Enums members, TYPE_CHECKING blocks, files in the NAMING_SKIP set, and
+  lines with `# naming: ignore` opt-out comment.
+
+Step 4. Applies this code styling on `.toml` files:
 1. Enforce 2-space indents.
-2. Enforce single quotes (skipping strings with nested quotes).
-3. Enforce LF instead of CRLF newline character.
-4. Somewhat enforce PascalCase class names and type names.
-5. Somewhat enforce snake_case variable and function names (enum members are skipped, and files in NAMING_SKIP,
-   and everything inside an "if TYPE_CHECKING:" statement, else branch included).
-6. Enforce no double blank lines in a row (skipping strings).
-7. Enforce a space between operators like * + (includes = in parameters and assignments)
-8. Sort imports by these rules:
-   a. Groups first: __future__, then system libs, then 3rd party libs, then local files.
-   b. Then "import x" over "from x import y"
-   c. Then "from" imports go furthest away first: from ...x, then from ..x, then from .x, then
-      absolute (from x). Inside the same distance they are grouped by the module they come from
-      (.core with .core), shortest module name first, then alphabetical.
-   d. Then shortest line first inside each module group, so "import os" comes before "import sys"
-      before "import asyncio".
-   e. Then alphabetical when the lengths match.
-   f. Also formats names in "from x import a, b, c" by class, then func, then variable, and alphabetical
-   Imports have no blank lines between them, and exactly one blank line after them.
-   A comment on an import line like # is preserved, but not counted in the line length.
-   A comment or docstring outside an import line, are not touched (they stay in that line index).
-9. It also removes the trailing commas (but ignores 1 size tuples). (one, two,) -> (one, two)
-It also ensures all tracked text (.gitignore, *.md, *.toml, *.lock,
-*.env, *.yml, LICENSE) files use LF and end with 1 newline.
-10. For *.toml files (like pyproject.toml) it enforces the same 2-space indent for multi-line arrays
-  and inline tables, removes trailing commas before a closing ] or }, and enforces single quotes
-  (skipping strings with a ' or a backslash inside, and triple-quoted strings).
-11. Orders the methods inside a class: __init__ first, then normal methods (not starting and
-  ending with __), then dunder methods like __aenter__ or __getitem__. The order inside each
-  group is kept. A class is skipped if other statements sit between its methods.
+2. Enforce single quotes (where safe).
+3. Removes trailing commas before ] }.
 
-This is a hybrid because Ruff can either expand or collapse lines, but
-not leave them alone! We also could use other Ruff stuff.
+Step 5: Apply whitespace rules on text files (.md, .toml, .lock, .env, .yml, .yaml, .gitignore, LICENSE).
 
-Usage (run from the project root):
-  uv run python scripts/format.py             fix files in place
-  uv run python scripts/format.py --check     report problems, change nothing, exit 1 if any
-  uv run python scripts/format.py --diff      show what would change, change nothing
-  uv run python scripts/format.py --selftest  run the built-in tests
+Import order rules for `.py` and `.pyi` files (top-level imports only):
+1. __future__, then standard library, then third party, then local.
+2. "import x" before "from x import y".
+3. Furthest first: ...x, then ..x, then .x, then absolute.
+4. Then by module name, shortest first, then alphabetical.
+5. Then by line length, shortest first, then alphabetical.
+6. Names on one line are ordered by class, function, then constant, each alphabetical.
+7. No blank lines between imports, and 1 after.
+8. A comment line between imports leaves that block unsorted (treated as a new block).
+9. For `__init__.py` imports, over 120 characters gets the "hanging-indent" style.
 
-Only 'from' imports in __init__.py files are joined or split (hanging indent at LINE_WIDTH).
+Whitespace rules:
+1. Enforce LF instead of CRLF newline character.
+1. Enforce ending with 1 newline.
+3. Removes trailing spaces on lines. (Skips .md files and multiline Python strings.)
+
+Usage: python scripts/format.py
+
+Options (does not overwrite files):
+  --diff        shows what would be changed.
+  --check       mainly for GitHub Actions, returns 1 for problems or 0 if pass.
+  --selftest    runs the built-in tests for the above rules.
 """
 
 import io
