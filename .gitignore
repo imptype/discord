@@ -11,6 +11,7 @@ temp/
 # Personal
 .env*
 test.py
+patch.py
 dev.md
 notes.md
 archive/
