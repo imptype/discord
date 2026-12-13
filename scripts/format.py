@@ -48,8 +48,7 @@ Usage (run from the project root):
   uv run python scripts/format.py --diff      show what would change, change nothing
   uv run python scripts/format.py --selftest  run the built-in tests
 
-No pass ever joins or splits lines. Each pass only changes whitespace, quotes, import order
-and method order.
+Only 'from' imports in __init__.py files are joined or split (hanging indent at LINE_WIDTH).
 """
 
 import io
@@ -69,6 +68,7 @@ from functools import cache, lru_cache
 from itertools import accumulate
 
 INDENT = 2
+LINE_WIDTH = 120
 NAMING_IGNORE = '# naming: ignore'
 NAMING_SKIP = {'cloudflare.py'}  # cf workers require a "Default" variable
 MODES = ('', '--check', '--diff', '--selftest')
@@ -591,6 +591,32 @@ def fix_imports(src):
     lines[first - 1 : last] = new
   return ''.join(lines)
 
+# --- pass: hanging imports (__init__.py only) ---
+
+def fix_hanging_imports(src):
+  '''"from" imports longer than LINE_WIDTH get a hanging indent, shorter ones go on one line.'''
+  lines = list(source_lines(src))
+  nodes = [node for node in ast.walk(parse(src)) if isinstance(node, ast.ImportFrom)]
+  for node in sorted(nodes, key = lambda node: node.lineno, reverse = True):
+    chunk = ''.join(lines[node.lineno - 1 : node.end_lineno])
+    if '#' in chunk or ';' in chunk or not chunk.lstrip().startswith(('from ', 'lazy from ')):
+      continue
+    indent = chunk[: len(chunk) - len(chunk.lstrip())]
+    names = sorted(node.names, key = lambda a: (name_kind(a.name), a.name.lower(), a.name))
+    text = ast.unparse(copy.replace(node, names = names))
+    if len(indent + text) > LINE_WIDTH:
+      rows = []
+      for alias in names:
+        name = f'{alias.name} as {alias.asname}' if alias.asname else alias.name
+        if rows and len(rows[-1]) + len(name) + 3 <= LINE_WIDTH:  # 3 = ', ' plus the end comma
+          rows[-1] += ', ' + name
+        else:
+          rows.append(indent + ' ' * INDENT + name)
+      head = text.split(' import ')[0]
+      text = head + ' import (\n' + ',\n'.join(rows) + '\n' + indent + ')'
+    lines[node.lineno - 1 : node.end_lineno] = [indent + text + '\n']
+  return ''.join(lines)
+
 # --- pass: method order ---
 
 METHOD_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -802,7 +828,12 @@ PASSES = [fix_quotes, fix_trailing_commas, fix_spacing, fix_indent, fix_imports,
 STUB_PASSES = [fix_imports]  # .pyi files: stubs.py already writes them in the right style, only the import order needs fixing
 
 def passes_for(path):
-  return STUB_PASSES if path.suffix == '.pyi' else PASSES
+  if path.suffix == '.pyi':
+    return STUB_PASSES
+  if path.name == '__init__.py':
+    i = PASSES.index(fix_imports) + 1
+    return [*PASSES[:i], fix_hanging_imports, *PASSES[i:]]
+  return PASSES
 
 STATEMENT_FIELDS = ('body', 'orelse', 'finalbody', 'handlers', 'cases')
 
