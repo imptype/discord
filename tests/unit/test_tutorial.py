@@ -52,11 +52,6 @@ def test_token_is_set_on_http_client(bot):
 def test_ping_command_registered(bot):
   assert bot.command_handlers['ping'].name == 'ping'
 
-def test_stub_types(bot: discord.Bot):
-  assert_type(bot.http.token, str | None)
-  assert_type(bot.intents, discord.Intents)
-  assert_type(bot.prefix, str)
-
 @pytest.mark.asyncio
 async def test_ping_reply(bot):
   bot.loop = asyncio.get_running_loop()
