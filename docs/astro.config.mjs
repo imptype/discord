@@ -11,7 +11,7 @@ export default defineConfig({
 	},
 	integrations: [
 		starlight({
-			title: 'iDiscord',
+			title: 'idiscord',
 			tableOfContents: { minHeadingLevel: 1, maxHeadingLevel: 4 },
 			components: {
 				TableOfContents: './src/components/TableOfContents.astro', // dynamic right sidebar
