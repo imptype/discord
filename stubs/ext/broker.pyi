@@ -219,3 +219,34 @@ class DelayBroker(Broker):
     Returns:
       TODO
     """
+
+class ParentBroker(Broker):
+  inner_broker: Any
+
+  def __init__(self, inner_broker = ...) -> None: ...
+
+  def delay(self, bucket) -> Any: ...
+
+  def after_delay(self, bucket) -> Any: ...
+
+  async def run_event(self, name, *args) -> Any: ...
+
+class BrokerNamespace:
+  burst: Any
+  spread: Any
+  twin: Any
+  delay: Any
+
+  def __init__(self) -> None: ...
+
+class BrokerMixin:
+  """
+  TODO
+
+  Attributes:
+    broker: TODO
+  """
+
+  broker: BrokerNamespace
+
+  def __init__(self, **kwargs) -> None: ... # TODO

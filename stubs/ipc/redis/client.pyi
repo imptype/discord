@@ -26,6 +26,7 @@ class Redis(IPC):
   TODO
 
   Attributes:
+    broker: TODO
     url: TODO
     options: TODO
     lua: TODO
@@ -42,6 +43,7 @@ class Redis(IPC):
     routes: TODO
   """
 
+  broker: Any # TODO
   url: Any # TODO
   options: Any # TODO
   lua: Any # TODO

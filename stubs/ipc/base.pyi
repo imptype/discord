@@ -2,6 +2,7 @@ from typing import Any
 from contextlib import AbstractAsyncContextManager
 
 class IPC:
+  broker: Any
   use_bucket_cache: Any
   use_global_cache: Any
   lazy_load: Any
@@ -69,6 +70,7 @@ class IPC:
   def __call__(self, ratelimiter) -> AbstractAsyncContextManager[Any]: ...
 
 class SyncIPC:
+  broker: Any
   use_bucket_cache: Any
   use_global_cache: bool
   lazy_load: Any

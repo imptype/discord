@@ -64,6 +64,8 @@ from .ext import GroupBroker as GroupBroker
 from .ext import SignalWaiter as SignalWaiter
 from .ext import SpreadBroker as SpreadBroker
 from .ext import SignalHandler as SignalHandler
+from .ext import RatelimitTimeout as RatelimitTimeout
+from .ext import CustomRatelimiter as CustomRatelimiter
 from .ipc import Redis as Redis
 from .ipc import SyncRedis as SyncRedis
 from .ipc import RedisBroker as RedisBroker

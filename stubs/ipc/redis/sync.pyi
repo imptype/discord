@@ -14,6 +14,7 @@ class SyncRedis(SyncIPC):
   TODO
 
   Attributes:
+    broker: TODO
     url: TODO
     options: TODO
     lua: TODO
@@ -22,12 +23,17 @@ class SyncRedis(SyncIPC):
     owns_client: TODO
     client: TODO
     pubsub: TODO
+    lock: TODO
     channel: TODO
     last_poll: TODO
     down_until: TODO
     routes: TODO
+    use_thread: TODO
+    reader: TODO
+    stopping: TODO
   """
 
+  broker: Any # TODO
   url: Any # TODO
   options: Any # TODO
   lua: Any # TODO
@@ -36,18 +42,23 @@ class SyncRedis(SyncIPC):
   owns_client: bool
   client: Any
   pubsub: Any
+  lock: Any # TODO
   channel: Any # TODO
   last_poll: float
   down_until: float
   routes: Any # TODO
+  use_thread: Any # TODO
+  reader: Any
+  stopping: Any # TODO
 
-  def __init__(self, url = ..., *, use_bucket_cache = ..., lazy_load = ..., **options) -> None: # TODO
+  def __init__(self, url = ..., *, use_bucket_cache = ..., use_thread = ..., lazy_load = ..., **options) -> None: # TODO
     """
     TODO
 
     Args:
       url: TODO
       use_bucket_cache: TODO
+      use_thread: TODO
       lazy_load: TODO
       **options: TODO
     """
@@ -168,6 +179,30 @@ class SyncRedis(SyncIPC):
     """
 
   def load_state(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def start_reader(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def stop_reader(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def read_loop(self) -> Any: # TODO
     """
     TODO
 

@@ -1,22 +1,15 @@
 from typing import Any
 from contextlib import AbstractContextManager
-from ..ext.broker import Broker
+from ..ext.broker import ParentBroker
 from ..core.ratelimit import BaseToken
 from ..core.ratelimit import BaseBucket
 from ..core.ratelimit import BaseRatelimiter
 
-class RemoteBroker(Broker):
-  inner_broker: Any
+class RemoteBroker(ParentBroker):
   use_bucket_cache: Any
   use_global_cache: Any
 
   def __init__(self, inner_broker = ..., use_bucket_cache = ..., use_global_cache = ...) -> None: ...
-
-  def delay(self, bucket) -> Any: ...
-
-  def after_delay(self, bucket) -> Any: ...
-
-  async def run_event(self, name, *args) -> Any: ...
 
 def is_burst(broker) -> Any: ...
 
