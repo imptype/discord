@@ -258,10 +258,15 @@ class SyncRemoteBucketMixin(BaseRemoteBucketMixin):
     self.nudged = True
 
   def sleep_until_nudged(self, seconds, ipc): # nothing else reads the IPC, so poll between slices
+    condition = self.ratelimiter.condition
     deadline = self.ratelimiter.now() + seconds
     while not self.nudged and (left := deadline - self.ratelimiter.now()) > 0:
-      time.sleep(min(left, POLL_SLICE))
-      ipc.poll()
+      polls = getattr(ipc, 'reader', None) is None # with a reader thread nothing has to poll
+      with condition: # the reader (or another thread's poll()) may nudge us, its notify wakes us early
+        if not self.nudged:
+          condition.wait(min(left, POLL_SLICE) if polls else left)
+      if polls:
+        ipc.poll() # never while holding the condition, poll() takes its own lock first
 
   def ask_ipc(self, claim, broker, auth): # True = go, False = slept, check again. Only the IP is shared
     ipc = claim.ipc = self.ratelimiter.ipc
@@ -273,7 +278,7 @@ class SyncRemoteBucketMixin(BaseRemoteBucketMixin):
     if claim.is_shared:
       claim.bucket_key = self.key
       self.nudged = False # before asking, so a message that lands meanwhile is not lost
-      wait, claim.sequence = ipc.acquire(self.auth_id, self.key, claim.sequence)
+      wait, claim.sequence = ipc.acquire(self.auth_id, claim.bucket_key, claim.sequence) # not self.key, another thread can re-key
       if wait:
         self.sleep_until_nudged(wait, ipc)
         return False

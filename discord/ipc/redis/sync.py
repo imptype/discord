@@ -12,11 +12,14 @@ Differences from the async client:
 - writes when a request ends, reads (poll()) before each acquire and while waiting
 - Redis is optional, on failure it limits locally and retries after RETRY_DELAY seconds
 - blocks in a backlog older than STALE_AFTER seconds are ignored, they hold a relative retry_after
+- threads share 1 pubsub connection, only 1 thread at a time reads or replaces it
+- use_thread = True starts 1 daemon thread that blocks on the pubsub, so messages apply at once and nothing polls
 """
 
 import time
 import atexit
 import logging
+import threading
 from typing import Any
 import orjson
 from ..base import SyncIPC
@@ -28,6 +31,7 @@ log = logging.getLogger(__name__)
 RETRY_DELAY = 5 # seconds without Redis after a failure
 STALE_AFTER = 2.0 # seconds between polls after which backlog blocks are dropped
 MAX_POLL = 1000 # messages one poll reads at most
+READ_TIMEOUT = 0.25 # seconds the reader thread waits for a message before it checks if it should stop
 
 def fmt(template, key = ''): # same as Redis.fmt(), always the IP
   return template % {'id': DEFAULT_ID, 'key': key}
@@ -48,7 +52,7 @@ def close_resource(resource):
     log.debug('error while closing redis', exc_info = True)
 
 class SyncRedis(SyncIPC):
-  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, lazy_load = False, **options):
+  def __init__(self, url = 'redis://localhost:6379', *, use_bucket_cache = True, use_thread = False, lazy_load = False, **options):
     super().__init__(use_bucket_cache = use_bucket_cache, lazy_load = lazy_load)
     self.broker = RedisBroker
     self.url = url
@@ -59,10 +63,14 @@ class SyncRedis(SyncIPC):
     self.owns_client = True # False = close() leaves it open
     self.client: Any = None
     self.pubsub: Any = None
+    self.lock = threading.RLock() # guards the pubsub. Order: this, then the ratelimiter's condition
     self.channel = fmt(CHANNEL)
     self.last_poll = 0.0 # time.monotonic()
     self.down_until = 0.0 # time.monotonic(), 0.0 = up
     self.routes = set() # route keys whose hash we already read
+    self.use_thread = use_thread # True = a daemon thread reads the pubsub instead of poll()
+    self.reader: Any = None # the reader thread while it runs
+    self.stopping = threading.Event()
 
   @classmethod
   def from_client(cls, client, **kwargs): # redis.Redis or RedisCluster with decode_responses = True
@@ -104,18 +112,22 @@ class SyncRedis(SyncIPC):
       raise
     atexit.register(self.stop) # SyncWebhook is often used without "with"
     ratelimiter.ipc = self # from here emit() and the acquires reach us
+    if self.use_thread:
+      self.start_reader()
 
   def stop(self):
     if not self.ratelimiter:
       return
+    self.stop_reader() # first, it dispatches into the ratelimiter
     self.ratelimiter.ipc = None # nothing is queued, every write is already done
     self.ratelimiter = None
     atexit.unregister(self.stop)
     self.close()
 
   def close(self):
-    pubsub, self.pubsub = self.pubsub, None
-    client, self.client = self.client, None
+    with self.lock:
+      pubsub, self.pubsub = self.pubsub, None
+      client, self.client = self.client, None
     if not self.owns_client: # the user's client stays open, only the pubsub is ours
       client = None
     for resource in (pubsub, client):
@@ -158,15 +170,22 @@ class SyncRedis(SyncIPC):
       return False
     if not self.down_until:
       return True
-    if time.monotonic() < self.down_until:
-      return False
+    if time.monotonic() < self.down_until or not self.lock.acquire(blocking = False):
+      return False # still down, or another thread is reconnecting
     try:
-      self.connect()
-    except Exception:
-      self.mark_down('reconnect')
-      return False
-    self.down_until = 0.0
-    return True
+      if not self.down_until: # another thread just did
+        return True
+      if time.monotonic() < self.down_until:
+        return False
+      try:
+        self.connect()
+      except Exception:
+        self.mark_down('reconnect')
+        return False
+      self.down_until = 0.0
+      return True
+    finally:
+      self.lock.release()
 
   def read_pubsub(self, timeout = 0.0): # next message or None, 0.0 doesn't wait
     if self.cluster:
@@ -225,9 +244,39 @@ class SyncRedis(SyncIPC):
 
   # Receiving
 
+  def start_reader(self):
+    self.stopping.clear()
+    self.reader = threading.Thread(target = self.read_loop, name = 'discord-sync-redis', daemon = True)
+    self.reader.start()
+
+  def stop_reader(self):
+    reader, self.reader = self.reader, None # waiters see None and go back to polling
+    self.stopping.set()
+    if reader is not None and reader is not threading.current_thread():
+      reader.join(READ_TIMEOUT * 4)
+
+  def read_loop(self): # the only reader with use_thread, a message is applied the moment it arrives
+    while not self.stopping.is_set():
+      try:
+        if not self.is_ready(): # also reconnects after RETRY_DELAY, never while holding the lock
+          self.stopping.wait(0.5)
+          continue
+        started = time.monotonic()
+        with self.lock: # only held while waiting for one message, so close() and connect() are never blocked for long
+          message = self.read_pubsub(READ_TIMEOUT) if self.pubsub is not None else None
+        if message is not None:
+          if message['type'] == 'smessage':
+            self.apply_message(message['data'], True) # always fresh, connect() drops the backlog
+        elif time.monotonic() - started < 0.01: # returned without waiting, don't spin
+          self.stopping.wait(0.05)
+      except Exception:
+        self.mark_down('read')
+
   def poll(self): # applies what other processes published, never waits
-    if not self.is_ready():
-      return
+    if self.reader is not None:
+      return # the reader thread does this
+    if not self.is_ready() or not self.lock.acquire(blocking = False):
+      return # down, or another thread is already reading
     try:
       now = time.monotonic()
       fresh = now - self.last_poll <= STALE_AFTER
@@ -240,6 +289,8 @@ class SyncRedis(SyncIPC):
           self.apply_message(message['data'], fresh)
     except Exception:
       self.mark_down('poll')
+    finally:
+      self.lock.release()
 
   def apply_message(self, payload, fresh): # same wire format as the async client
     try:

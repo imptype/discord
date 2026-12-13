@@ -40,6 +40,7 @@ Sync ratelimiting:
 - There is support for SyncWebhook ratelimiting to do things like sending 5+ messages at once.
 - However, since there are no plans for anything beyond SyncWebhooks like "sync Bot/App", auth
   is always None (IP-based) so sync HTTPClients always use the same shared SYNC_RATELIMITER object.
+- This is thread safe too (for IPC it polls but do ipc(use_thread = true) to avoid the poll).
 
 Brokers (see ext/broker.py):
 - This lets you control how to burst out stacked requests concurrently.
@@ -56,6 +57,7 @@ IPC (see ipc/ folder):
 import time
 import asyncio
 import hashlib
+import threading
 import logging
 from typing import Any
 from contextlib import asynccontextmanager
@@ -133,7 +135,7 @@ class BaseBucket: # state + merge logic shared by Bucket and SyncBucket, subclas
   def schedule_timer(self): # async: (re)schedule the timer, sync has no timer
     pass
 
-  def is_waiting(self): # a request is inside acquire() and has not got its token yet. Bucket overrides this, a SyncBucket wait blocks the whole thread so nobody else can observe one
+  def is_waiting(self): # a request is inside acquire() and has not got its token yet. Bucket and SyncBucket override this
     return False
 
   def is_idle(self): # safe to evict: unused for BUCKET_IDLE_AFTER seconds, nothing in flight and nobody waiting. BaseRemoteBucketMixin also checks its lease
@@ -293,29 +295,69 @@ class Bucket(RemoteBucketMixin, BaseBucket):
         return token
 
 class SyncBucket(SyncRemoteBucketMixin, BaseBucket):
-  async def acquire(self, broker, auth):
-    with self.remote_claim() as claim: # gives back the queue place if this is interrupted
-      while True:
+  def __init__(self, ratelimiter, auth_id, key):
+    super().__init__(ratelimiter, auth_id, key)
+    self.turn = threading.Lock() # 1 thread at a time waits for a token of this bucket, the others queue behind it
+    self.waiters = 0 # threads that looked this bucket up and have no token yet
+    self.senders = [] # thread ids of the tokens still out
 
-        # Local checks first, a response or a message may land while we sleep so everything is checked again after
-        if not self.is_one_shot:
-          self.try_replenish()
-          if self.remaining <= 0:
-            if (when := self.get_first_reset_at()) is not None:
-              time.sleep(max(when - self.ratelimiter.now(), 0))
-              continue
-            # None = nothing to wait for (lifetime not learned yet), let it through, the response teaches us
-          elif delay := broker.delay(self): # let the broker space it out
-            time.sleep(delay)
+  def is_waiting(self):
+    return self.waiters > 0
+
+  def wake_waiter(self): # the condition is held by whoever changed the state
+    self.ratelimiter.condition.notify_all()
+
+  def local_wait(self, broker): # condition held. 0 = go, else seconds to wait, None = until another thread's response
+    if self.is_one_shot:
+      return 0
+    self.try_replenish()
+    if self.remaining <= 0:
+      if (when := self.get_first_reset_at()) is not None:
+        return max(when - self.ratelimiter.now(), 0.001)
+      me = threading.get_ident() # never wait on ourselves, a broker event can send from inside a send
+      if any(sender != me for sender in self.senders):
+        return None # like the probe, its headers decide what comes after
+      return 0 # nothing to wait for (lifetime not learned yet), let it through, the response teaches us
+    return broker.delay(self) or 0 # let the broker space it out
+
+  async def acquire(self, broker, auth):
+    condition = self.ratelimiter.condition
+    try:
+      with self.turn, self.remote_claim() as claim: # gives back the queue place if this is interrupted
+        while True:
+          with condition: # local checks first, waiting releases the condition
+            while (wait := self.local_wait(broker)) != 0:
+              condition.wait(wait)
+
+          # Ask the IPC (other processes) without the condition, if it says wait then check everything again
+          if not self.ask_ipc(claim, broker, auth):
             continue
 
-        # Ask the IPC (other processes), if it says wait then sleep and check everything again
-        if self.ask_ipc(claim, broker, auth):
-          break
+          with condition:
+            if self.local_wait(broker) == 0: # the IPC may have taken a while, a response or a 429 may have landed meanwhile
+              token = self.take_token(broker)
+              self.senders.append(threading.get_ident())
+              claim.hand_over(token)
+              return token
 
-      token = self.take_token(broker)
-      claim.hand_over(token)
-      return token
+          if claim.is_shared: # something changed while we asked, give the IPC its slot back
+            claim.ipc.push('release', self.auth_id, claim.bucket_key, [claim.sequence, True])
+            claim.sequence = 0
+    finally:
+      with condition:
+        self.waiters -= 1
+
+  def release(self, token):
+    with self.ratelimiter.condition:
+      try:
+        self.senders.remove(threading.get_ident())
+      except ValueError: # released from another thread than it was taken on, keep the count right anyway
+        if self.senders:
+          self.senders.pop()
+      try:
+        super().release(token)
+      finally:
+        self.ratelimiter.condition.notify_all()
 
 class BaseGlobalRatelimiter: # one per identity, counts sends up front so queued requests never stampede into a global 429, used as "async with", subclasses provide now() and __aenter__()
   def __init__(self, limit):
@@ -364,6 +406,22 @@ class GlobalRatelimiter(LoopMixin, BaseGlobalRatelimiter): # async, requests que
     return self
 
 class SyncGlobalRatelimiter(BaseGlobalRatelimiter):
+  def __init__(self, limit):
+    super().__init__(limit)
+    self.lock = threading.Lock() # held to read or book, never while sleeping
+
+  def block(self, until):
+    with self.lock:
+      super().block(until)
+
+  def is_idle(self):
+    with self.lock:
+      return super().is_idle()
+
+  def reserve(self):
+    with self.lock:
+      return super().reserve()
+
   def now(self):
     return time.monotonic()
 
@@ -375,6 +433,7 @@ class SyncGlobalRatelimiter(BaseGlobalRatelimiter):
 class GlobalRatelimiterManager: # process wide home of the shared global ratelimiters, since those limits belong to the IP or token and not to one client
   def __init__(self):
     self.ratelimiters = {} # (global_class, auth_id) -> global ratelimiter, auth_id None for the IP
+    self.lock = threading.Lock() # so 2 threads never make 2 limiters for 1 identity
 
   @staticmethod
   def hash_auth(auth):
@@ -397,12 +456,13 @@ class GlobalRatelimiterManager: # process wide home of the shared global ratelim
 
   def __call__(self, auth_id, auth, global_class, set_loop):
     key = (global_class, auth_id)
-    ratelimiter = self.ratelimiters.get(key)
-    if ratelimiter is None:
-      self.try_cleanup_globals()
-      ratelimiter = self.ratelimiters[key] = global_class(self.get_global_limit(auth))
-      set_loop(ratelimiter)
-    return ratelimiter
+    with self.lock:
+      ratelimiter = self.ratelimiters.get(key)
+      if ratelimiter is None:
+        self.try_cleanup_globals()
+        ratelimiter = self.ratelimiters[key] = global_class(self.get_global_limit(auth))
+        set_loop(ratelimiter)
+      return ratelimiter
 
 class BaseRatelimiter:
   def __init__(self, bucket_class, global_class):
@@ -568,9 +628,26 @@ class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter, LoopMixin):
 class SyncRatelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
   def __init__(self):
     super().__init__(SyncBucket, SyncGlobalRatelimiter)
+    self.condition = threading.Condition() # guards the state here and in the buckets
 
   def now(self):
     return time.monotonic()
+
+  def bucket(self, route, auth_id, subratelimit): # counted in the same step, so it is not evicted or replaced before acquire()
+    with self.condition:
+      bucket = super().bucket(route, auth_id, subratelimit)
+      bucket.waiters += 1
+      return bucket
+
+  def update(self, route, token, response):
+    with self.condition:
+      super().update(route, token, response)
+      self.condition.notify_all()
+
+  def apply_remote(self, kind, auth_id, key, value):
+    with self.condition:
+      super().apply_remote(kind, auth_id, key, value)
+      self.condition.notify_all()
 
 GLOBAL_MANAGER = GlobalRatelimiterManager() # global ratelimiter is not tied to a client, on library/process basis
 SYNC_RATELIMITER = SyncRatelimiter() # sync ratelimiter is shared (since auth is always None)
