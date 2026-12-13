@@ -58,15 +58,7 @@ packages = ['discord']
 [tool.hatch.build.targets.wheel.force-include]
 'stubs' = 'discord-stubs'
 
-# Ruff
-[tool.ruff]
-indent-width = 2
-line-length = 120
-
-[tool.ruff.format]
-quote-style = 'single'
-line-ending = 'lf'
-
+# Ruff (check only)
 [tool.ruff.lint]
 select = [
   'E4', # pycodestyle imports
@@ -75,9 +67,6 @@ select = [
   'F',  # pyflakes
   'UP', # pyupgrade
   'B'   # flake8-bugbear
-]
-ignore = [
-  'I001' # unsorted imports
 ]
 
 [tool.ruff.lint.per-file-ignores]
