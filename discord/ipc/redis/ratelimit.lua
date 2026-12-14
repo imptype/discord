@@ -15,6 +15,8 @@
   Leases: a caller says how many requests are queued (ARGV 5, 6) and may be charged that many slots at once.
 --]]
 
+--[[ Constants ]]--
+
 local TTL = 3600000 -- ms, bucket hash and queue
 local HASH_TTL = 86400000 -- ms, the route -> bucket hash string
 local GRACE = 30000 -- ms a waiter counts as alive after it was told to wait
