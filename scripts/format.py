@@ -27,7 +27,7 @@ Step 4. Applies this code styling on `.toml` files:
 2. Enforce single quotes (where safe).
 3. Removes trailing commas before ] }.
 
-Step 5: Apply whitespace rules on text files (.md, .toml, .lock, .env, .yml, .yaml, .gitignore, LICENSE).
+Step 5. Apply whitespace rules on text files (.md, .toml, .lock, .env, .yml, .yaml, .gitignore, LICENSE).
 
 Import order rules for `.py` and `.pyi` files (top-level imports only):
 1. __future__, then standard library, then third party, then local.
