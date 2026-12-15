@@ -3,7 +3,7 @@ from contextlib import AsyncExitStack
 from ..abc import LoopMixin
 from ..abc import BaseHandler
 from ..abc import RegistrarMixin
-from ..core.http import HTTPClient
+from ..rest import HTTPClient
 
 class Lifespan(BaseHandler):
   """
