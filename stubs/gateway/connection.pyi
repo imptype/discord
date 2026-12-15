@@ -1,6 +1,6 @@
 from enum import IntEnum
 from typing import Any
-import aiohttp
+from ..deps import aiohttp
 
 class CloseCode(IntEnum):
   AUTHENTICATION_FAILED = ...

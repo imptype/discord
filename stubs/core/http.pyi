@@ -1,7 +1,7 @@
 from typing import Any
-import aiohttp
 from ..abc import API
 from ..abc import Route
+from ..deps import aiohttp
 from ..models import Payload
 
 class Response:

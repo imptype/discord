@@ -42,8 +42,10 @@ from .ui import SeparatorSpacing as SeparatorSpacing
 from .ui import MentionableSelect as MentionableSelect
 from .ui import mentionable_select as mentionable_select
 from .abc import MISSING as MISSING
+from .abc import __title__ as __title__
 from .abc import Component as Component
 from .abc import Snowflake as Snowflake
+from .abc import __version__ as __version__
 from .abc import Interactable as Interactable
 from .abc import PartialModel as PartialModel
 from .abc import snowflake_time as snowflake_time
