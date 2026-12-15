@@ -72,7 +72,7 @@ class Broker(metaclass = BrokerMeta):
     def wrap(callback):
       event_name = name or callback.__name__
       if event_name not in BrokerEvent:
-        raise ValueError(f'unknown broker event {event_name!r}, expected one of: {", ".join(BrokerEvent)}')
+        raise ValueError(f'unknown broker event {event_name!r}, expected one of: {', '.join(BrokerEvent)}')
       if not callable(callback):
         raise ValueError(f'broker event {event_name!r} must be a function')
       self.handlers.setdefault(BrokerEvent(event_name), []).append(callback)
