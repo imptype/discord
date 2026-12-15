@@ -1,11 +1,12 @@
-import os
-import sys
-import logging
-import argparse
-import importlib
-from functools import reduce
-from importlib import metadata
+from ..abc import __title__, __version__
 from .log import enable_logs
+
+lazy import os
+lazy import sys
+lazy import logging
+lazy import argparse
+lazy import importlib
+lazy from functools import reduce
 
 def main(argv = None):
   parser = argparse.ArgumentParser(prog = 'discord', description = 'A CLI to run an ASGI server or to check the PyPI version.')
@@ -15,7 +16,7 @@ def main(argv = None):
   parser.add_argument('--log-level', default = 'info', choices = ['debug', 'info', 'warning', 'error', 'critical'],
     help = 'override log level, default is `info`')
 
-  parser.add_argument('--version', action = 'version', version = f'idiscord {metadata.version('idiscord')}',
+  parser.add_argument('--version', action = 'version', version = f'{__title__} {__version__}',
     help = 'show the library version and exit')
 
   args = parser.parse_args(argv)

@@ -1,6 +1,7 @@
-import asyncio
 import logging
 from ..core import HTTPStatus, InteractionType, ResponseType
+
+lazy import asyncio
 
 log = logging.getLogger(__name__)
 

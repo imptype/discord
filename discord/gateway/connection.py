@@ -1,12 +1,14 @@
-import sys
-import time
-import random
-import asyncio
 import logging
 from enum import IntEnum
-import orjson
-import aiohttp
+from ..abc import __title__
 from ..core import format_json
+
+lazy import sys
+lazy import time
+lazy import random
+lazy import asyncio
+lazy from ..deps import orjson
+lazy from ..deps import aiohttp
 
 log = logging.getLogger(__name__)
 
@@ -166,7 +168,7 @@ class Connection:
     await self.send({'op': Opcode.HEARTBEAT, 'd': self.sequence})
 
   async def identify(self):
-    properties = {'os': sys.platform, 'browser': 'idiscord', 'device': 'idiscord'}
+    properties = {'os': sys.platform, 'browser': __title__, 'device': __title__}
     shown = ' '.join(f'{key}={value}' for key, value in properties.items())
     log.info(f'identify using auth token with properties {shown}')
     log.info(str(self.intents))

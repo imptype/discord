@@ -1,7 +1,8 @@
-import os
-import time
-import asyncio
 import discord
+
+lazy import os
+lazy import time
+lazy import asyncio
 
 MESSAGE_COUNT = 15
 

@@ -13,12 +13,13 @@ User messages between processes:
   @ipc.listen                                - async def handler(sender, *args), replaces the inbox
 """
 
-import uuid
-import asyncio
 import logging
-from typing import Any
 from contextlib import asynccontextmanager
 from .remote import RemoteBroker
+
+lazy import uuid
+lazy import asyncio
+lazy from typing import Any
 
 log = logging.getLogger(__name__)
 

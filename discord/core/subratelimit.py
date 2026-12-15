@@ -6,8 +6,9 @@ these limits are nice to handle, to get extra throughput or reduce 429s, so it's
 """
 
 from enum import StrEnum
-from datetime import datetime, UTC
 from ..abc import snowflake_time
+
+lazy from datetime import datetime, UTC
 
 EDIT_CHANNEL = 'PATCH /channels/{channel_id}'
 DELETE_MESSAGE = 'DELETE /channels/{channel_id}/messages/{message_id}'

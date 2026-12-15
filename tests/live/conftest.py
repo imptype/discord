@@ -2,8 +2,9 @@
 conftest.py - ensures variables exist for live tests and adds a --stress arg.
 """
 
-import os
 import pytest
+
+lazy import os
 
 def pytest_addoption(parser):
   parser.addoption('--stress', action = 'store_true',

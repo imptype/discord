@@ -36,7 +36,8 @@ Import order rules for `.py` and `.pyi` files (top-level imports only):
 4. Then by module name, shortest first, then alphabetical.
 5. Then by line length, shortest first, then alphabetical.
 6. Names on one line are ordered by class, function, then constant, each alphabetical.
-7. No blank lines between imports, and 1 after.
+7. Lazy imports are their own block after non-lazy imports, with 1 blank line in between.
+   - Also converts imports to lazy where possible and is safe.
 8. A comment line between imports leaves that block unsorted (treated as a new block).
 9. For `__init__.py` imports, over 120 characters gets the "hanging-indent" style.
 
@@ -53,24 +54,26 @@ Options (does not overwrite files):
   --selftest    runs the built-in tests for the above rules.
 """
 
-import io
 import os
 import re
 import ast
 import sys
-import copy
 import fnmatch
-import keyword
 import tokenize
-import sysconfig
-import subprocess
-from bisect import bisect_left, bisect_right
-from pathlib import Path
 from functools import cache, lru_cache
-from itertools import accumulate
+
+lazy import io
+lazy import copy
+lazy import keyword
+lazy import sysconfig
+lazy import subprocess
+lazy from bisect import bisect_left, bisect_right
+lazy from pathlib import Path
+lazy from itertools import accumulate
 
 INDENT = 2
 LINE_WIDTH = 120
+LAZY_LOCAL = {'deps', 'asgi', 'gateway', 'ipc', 'redis'}  # the only local modules imported lazily
 NAMING_IGNORE = '# naming: ignore'
 NAMING_SKIP = {'cloudflare.py'}  # cf workers require a "Default" variable
 MODES = ('', '--check', '--diff', '--selftest')
@@ -580,7 +583,9 @@ def fix_imports(src):
       # item = (group, is_from, distance, source len, source lower, source, line len, line lower, line, chunk)
       items.append((import_group(node), is_from, import_distance(node), *length_key(import_source(node)), *length_key(text), chunk))
     items.sort(key = lambda item: item[:9])
-    new = [line for item in items for line in item[9]]
+    eager = [line for item in items if not item[9][0].startswith('lazy ') for line in item[9]]
+    deferred = [line for item in items if item[9][0].startswith('lazy ') for line in item[9]]
+    new = [*eager, '\n', *deferred] if eager and deferred else eager + deferred
     after = lines[last:]
     blanks = 0
     while blanks < len(after) and not after[blanks].strip():
@@ -592,6 +597,65 @@ def fix_imports(src):
   for first, last, new in sorted(edits, reverse = True):
     lines[first - 1 : last] = new
   return ''.join(lines)
+
+# --- pass: lazy imports ---
+
+def import_time_names(tree):
+  """Names that are looked up while the module is being imported. Function bodies, annotations,
+  type aliases and TYPE_CHECKING blocks don't run then."""
+  found = set()
+  todo = list(tree.body)
+  while todo:
+    node = todo.pop()
+    if isinstance(node, ast.Name):
+      found.add(node.id)
+    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+      todo += [*node.decorator_list, *node.args.defaults, *filter(None, node.args.kw_defaults)]
+    elif isinstance(node, ast.Lambda):
+      todo += [*node.args.defaults, *filter(None, node.args.kw_defaults)]
+    elif isinstance(node, ast.ClassDef):
+      todo += [*node.decorator_list, *node.bases, *node.keywords, *node.body]
+    elif isinstance(node, ast.AnnAssign):
+      todo += filter(None, (node.target, node.value))
+    elif isinstance(node, ast.If) and ast.unparse(node.test).endswith('TYPE_CHECKING'):
+      todo += node.orelse
+    elif not isinstance(node, ast.TypeAlias):
+      todo += ast.iter_child_nodes(node)
+  return found
+
+def can_be_lazy(node):
+  """Standard library and third party imports, plus the local modules in LAZY_LOCAL."""
+  if any(alias.name == '*' for alias in node.names):
+    return False
+  group = import_group(node)
+  if group == 3:
+    module = getattr(node, 'module', None) or ''
+    return bool(LAZY_LOCAL.intersection(module.split('.')))
+  return group != 0
+
+def fix_lazy_imports(src):
+  """Add or remove "lazy" on top-level imports. Nothing needed at import time is lazy. LAZY_LOCAL
+  modules are lazy even when only re-exported, other unused names stay eager (side effects)."""
+  tree = parse(src)
+  used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+  early = import_time_names(tree)
+  starts = line_starts(src)
+  edits = []
+  for node in tree.body:
+    if not isinstance(node, (ast.Import, ast.ImportFrom)) or node.col_offset:
+      continue
+    names = {alias.asname or alias.name.split('.')[0] for alias in node.names}
+    wanted = can_be_lazy(node) and not names & early and (import_group(node) == 3 or bool(names & used))
+    if wanted == bool(node.is_lazy):
+      continue
+    begin = starts[node.lineno - 1]
+    if wanted:
+      edits.append((begin, begin, 'lazy '))
+    else:
+      prefix = re.match(r'lazy\s+', src[begin:])
+      assert prefix  # this branch is only reached for lazy imports
+      edits.append((begin, begin + prefix.end(), ''))
+  return splice(src, edits)
 
 # --- pass: hanging imports (__init__.py only) ---
 
@@ -826,16 +890,19 @@ def format_text(path, text):
 
 # --- pipeline ---
 
-PASSES = [fix_quotes, fix_trailing_commas, fix_spacing, fix_indent, fix_imports, fix_method_order, fix_whitespace]
+PASSES = [fix_quotes, fix_trailing_commas, fix_spacing, fix_indent, fix_lazy_imports, fix_imports, fix_method_order, fix_whitespace]
 STUB_PASSES = [fix_imports]  # .pyi files: stubs.py already writes them in the right style, only the import order needs fixing
 
 def passes_for(path):
   if path.suffix == '.pyi':
     return STUB_PASSES
+  passes = PASSES
+  if path.name in NAMING_SKIP:  # cf workers may run a Python without "lazy"
+    passes = [step for step in passes if step is not fix_lazy_imports]
   if path.name == '__init__.py':
-    i = PASSES.index(fix_imports) + 1
-    return [*PASSES[:i], fix_hanging_imports, *PASSES[i:]]
-  return PASSES
+    i = passes.index(fix_imports) + 1
+    return [*passes[:i], fix_hanging_imports, *passes[i:]]
+  return passes
 
 STATEMENT_FIELDS = ('body', 'orelse', 'finalbody', 'handlers', 'cases')
 
@@ -858,6 +925,7 @@ def canonical(src):
   tree = ast.parse(src)  # not parse(), this tree gets modified
   for node in import_nodes(tree):
     node.names.sort(key = ast.dump)
+    node.is_lazy = 0  # the lazy pass is allowed to change this
   body = []
   run = []
   for node in [*tree.body, None]:
@@ -1038,7 +1106,7 @@ CASES = [
   ('imports multiline kept', 'import sys\nfrom enum import (\n  IntEnum,\n  auto,\n)\nimport os\n', 'import os\nimport sys\nfrom enum import (\n  IntEnum,\n  auto\n)\n'),
   ('imports not at top', 'def f():\n  import sys\n  import os\n', 'def f():\n  import sys\n  import os\n'),
   ('imports import before from', 'from a import b\nimport numpy_extra\n', 'import numpy_extra\nfrom a import b\n'),
-  ('imports lazy', 'lazy import sys\nimport os\nlazy from enum import IntEnum, auto, Flag as F\n', 'import os\nlazy import sys\nlazy from enum import Flag as F, IntEnum, auto\n'),
+  ('imports lazy', 'lazy import sys\nimport os\nlazy from enum import IntEnum, auto, Flag as F\n\ndef f():\n  return sys, IntEnum, auto, F\n', 'import os\n\nlazy import sys\nlazy from enum import Flag as F, IntEnum, auto\n\ndef f():\n  return sys, IntEnum, auto, F\n'),
   ('imports grouped by module', 'from .ui import Button\nfrom .core import Choice\nfrom .ui import File\n', 'from .ui import File\nfrom .ui import Button\nfrom .core import Choice\n'),
   ('imports furthest first', 'from .http import H\nfrom ..models import M\nfrom ..abc import P\nfrom .. import R\nfrom ...x import Z\n', 'from ...x import Z\nfrom .. import R\nfrom ..abc import P\nfrom ..models import M\nfrom .http import H\n'),
   ('imports grouped by module stdlib', 'from typing import Any\nfrom enum import IntEnum\nfrom typing import Concatenate\nfrom enum import Enum\n', 'from enum import Enum\nfrom enum import IntEnum\nfrom typing import Any\nfrom typing import Concatenate\n'),
@@ -1048,7 +1116,13 @@ CASES = [
   ('methods ordered', 'class A:\n  def b(self):\n    return 1\n\n  def __len__(self):\n    return 2\n\n  def __init__(self):\n    pass\n\n  def a(self):\n    return 3\n', 'class A:\n  def __init__(self):\n    pass\n\n  def b(self):\n    return 1\n\n  def a(self):\n    return 3\n\n  def __len__(self):\n    return 2\n'),
   ('methods keep decorators and comments', 'class A:\n  # about len\n  def __len__(self):\n    return 0\n  @property\n  def x(self):\n    return 1\n', 'class A:\n  @property\n  def x(self):\n    return 1\n  # about len\n  def __len__(self):\n    return 0\n'),
   ('methods skipped when attributes between', 'class A:\n  def __len__(self):\n    return 0\n  y = 1\n  def a(self):\n    return 1\n', 'class A:\n  def __len__(self):\n    return 0\n  y = 1\n  def a(self):\n    return 1\n'),
-  ('stub file shape', 'from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n', 'from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n')
+  ('lazy added', 'import uuid\n\ndef f():\n  return uuid.uuid4()\n', 'lazy import uuid\n\ndef f():\n  return uuid.uuid4()\n'),
+  ('lazy skips import time use', 'from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n', 'from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n'),
+  ('lazy local only deps', 'from ..abc import P\nfrom ..deps import orjson\n\ndef f():\n  return P, orjson\n', 'from ..abc import P\n\nlazy from ..deps import orjson\n\ndef f():\n  return P, orjson\n'),
+  ('lazy block with multiline', 'lazy from enum import (\n  auto\n)\nimport os\n\ndef f():\n  return auto\n', 'import os\n\nlazy from enum import (\n  auto\n)\n\ndef f():\n  return auto\n'),
+  ('bad lazy removed', 'lazy from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n', 'from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n'),
+  ('lazy re-export', 'from .asgi import App\nfrom .core import Choice\n', 'from .core import Choice\n\nlazy from .asgi import App\n'),
+  ('stub file shape', 'from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n', 'lazy from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n')
 ]
 NAME_CASES = [
   ('thing = 1\npoint_RTS = 2\nRTS_point = 3\nRTS = 4\nclass ABC: pass\nclass CoolCar: pass\n', 0),

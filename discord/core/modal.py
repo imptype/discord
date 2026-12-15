@@ -1,7 +1,8 @@
-import uuid
-from typing import Any
 from ..ui import ComponentType, Label, TextDisplay
 from ..abc import Handler, MISSING
+
+lazy import uuid
+lazy from typing import Any
 
 class ModalResult:
   def __init__(self, data):

@@ -1,22 +1,21 @@
-import time
-import asyncio
 import logging
-import urllib.error
-import urllib.parse
-import urllib.request
-from typing import Any
-from importlib.metadata import version
-import orjson
-import aiohttp
-from ..abc import Route, API
+from ..abc import Route, __url__, __version__, API
 from ..models import Payload
 from .enums import HTTPStatus
 from .ratelimit import Ratelimiter, SYNC_RATELIMITER
 
+lazy import time
+lazy import asyncio
+lazy import urllib.error
+lazy import urllib.parse
+lazy import urllib.request
+lazy from typing import Any
+lazy from ..deps import aiohttp, orjson
+
 log = logging.getLogger(__name__)
 
 URL = 'https://discord.com/api/v10'
-USER_AGENT = f'DiscordBot (https://github.com/imptype/discord, v{version('idiscord')})'
+USER_AGENT = f'DiscordBot ({__url__}, v{__version__})'
 
 MAX_RETRIES = 5 # max attempts per request
 REQUEST_TIMEOUT = 60 # max seconds to wait for a http request to finish

@@ -1,5 +1,5 @@
-import mimetypes
-from io import BytesIO, StringIO
+lazy import mimetypes
+lazy from io import BytesIO, StringIO
 
 class File:
   def __init__(self, data, filename, *, description = None):

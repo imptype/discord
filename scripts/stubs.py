@@ -36,13 +36,15 @@ Usage:
 """
 
 import re
-import ast
 import sys
-import difflib
-import argparse
 import builtins
 from pathlib import Path
 from dataclasses import dataclass, field
+
+lazy import ast
+lazy import difflib
+lazy import argparse
+lazy from format import fix_imports
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'discord'
@@ -147,7 +149,7 @@ def reexport(level, module, alias):
     return f'{line} as {name}', None  # "as" with the same name is what makes a stub re-export it
   return f'{line} as _{alias.name}', f'{name} = _{alias.name}'  # a renamed re-export has no direct form
 
-def collect(body, reexports):
+def collect(body, reexports, lines = ()):
   members = {}
 
   def add(member):
@@ -177,6 +179,11 @@ def collect(body, reexports):
           name = alias.asname or alias.name
           if name != '*' and is_public(name):
             add(Member('import', name, [node], imports = reexport(level, node.module, alias)))
+      case ast.ImportFrom(level = 0) if any('noqa: F401' in line for line in lines[node.lineno - 1:node.end_lineno]):
+        for alias in node.names:
+          name = alias.asname or alias.name
+          if name != '*' and is_public(name):
+            add(Member('import', name, [node], imports = reexport(0, node.module, alias)))
   return members
 
 def init_methods(node):  # __init__ plus every method of the class it calls through self.name(), transitively
@@ -720,7 +727,7 @@ def render(members, source_tree, old_text):
       unresolved.append(name)
   imports = sorted(lines, key = lambda line: (line.startswith('from .'), line.startswith('from '), len(line), line))
   out = [*imports, '', *body] if imports and body else [*imports, *body]
-  return '\n'.join(out) + '\n', unresolved
+  return fix_imports('\n'.join(out) + '\n'), unresolved
 
 # ----- main
 
@@ -760,7 +767,8 @@ def main():
   notes = []
   for path in trees:
     name = module_name(path)
-    members = collect(trees[path].body, path.name == '__init__.py')
+    lines = path.read_text(encoding = 'utf-8').splitlines()
+    members = collect(trees[path].body, path.name == '__init__.py', lines)
     if name:  # the root __init__.py defines what is exported, everything else is internal unless the root exports it
       for member_name, member in list(members.items()):
         if member.kind == 'import' or (name, member_name) in exports or member_name in DOCUMENT_ALSO:

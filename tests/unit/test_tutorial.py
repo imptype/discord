@@ -2,10 +2,11 @@
 test_tutorial.py - tests if the Tutorial code works.
 """
 
-import asyncio
-from unittest.mock import AsyncMock, MagicMock
 import pytest
 import discord
+
+lazy import asyncio
+lazy from unittest.mock import AsyncMock, MagicMock
 
 TEST_TOKEN = 'test-token'
 

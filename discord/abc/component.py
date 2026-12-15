@@ -1,7 +1,8 @@
-import uuid
-from typing import Any
 from .types import MISSING
 from .handler import Handler
+
+lazy import uuid
+lazy from typing import Any
 
 def clean(data):
   return {key: value for key, value in data.items() if value is not None}

@@ -1,5 +1,6 @@
-import asyncio
 import discord
+
+lazy import asyncio
 
 class RatelimitCog(discord.Cog):
   def __init__(self, bot):

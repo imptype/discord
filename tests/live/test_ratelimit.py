@@ -6,11 +6,12 @@ concurrently (asyncio.gather) in another channel, and checks if it hits any 429s
 or if it took too long.
 """
 
-import time
-import asyncio
-import logging
-from io import StringIO
 import discord
+
+lazy import time
+lazy import asyncio
+lazy import logging
+lazy from io import StringIO
 
 MESSAGE_COUNT = 20 # x messages to send (x2 for seq and gather)
 STRESS_MESSAGE_COUNT = 200 # --stress count

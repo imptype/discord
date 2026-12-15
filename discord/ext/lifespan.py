@@ -1,7 +1,8 @@
-import time
-import inspect
-from contextlib import AsyncExitStack, asynccontextmanager
 from ..abc import BaseHandler, LoopMixin, RegistrarMixin
+
+lazy import time
+lazy import inspect
+lazy from contextlib import AsyncExitStack, asynccontextmanager
 
 class Lifespan(BaseHandler): # recognized by Cog
   def __init__(self, callback, name = None):

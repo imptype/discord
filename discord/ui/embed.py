@@ -1,5 +1,6 @@
-from datetime import datetime
 from ..abc import clean
+
+lazy from datetime import datetime
 
 class Embed:
   def __init__(self, title = None, description = None, url = None, color = None, timestamp = None):

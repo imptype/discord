@@ -175,7 +175,9 @@ wheels = [
 name = "idiscord"
 version = "0.6.0"
 source = { editable = "." }
-dependencies = [
+
+[package.optional-dependencies]
+deps = [
     { name = "aiohttp" },
     { name = "orjson" },
     { name = "pynacl" },
@@ -215,10 +217,11 @@ test-live = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiohttp", specifier = ">=3.14.5" },
-    { name = "orjson", specifier = ">=3.13.0" },
-    { name = "pynacl", specifier = ">=1.6.2" },
+    { name = "aiohttp", marker = "extra == 'deps'", specifier = ">=3.14.5" },
+    { name = "orjson", marker = "extra == 'deps'", specifier = ">=3.13.0" },
+    { name = "pynacl", marker = "extra == 'deps'", specifier = ">=1.6.2" },
 ]
+provides-extras = ["deps"]
 
 [package.metadata.requires-dev]
 dev = [

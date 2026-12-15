@@ -1,5 +1,6 @@
-import random
 import discord
+
+lazy import random
 
 class ButtonsCog(discord.Cog):
   # def __init__(self, bot): # init not required, internally sets self.app for u

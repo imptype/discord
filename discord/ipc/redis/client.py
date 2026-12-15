@@ -11,14 +11,15 @@ Every key of an auth_id has the {auth_id} hash tag (one cluster slot), None (the
 Pubsub payload: {'v': wire version, 'o': origin id, 'm': [[kind, auth_id, key, value], ...]}, kinds are in remote.py.
 """
 
-import asyncio
 import logging
-import itertools
-from typing import Any
-from pathlib import Path
-import orjson
 from ..base import IPC
 from .broker import RedisBroker
+
+lazy import asyncio
+lazy import itertools
+lazy from typing import Any
+lazy from pathlib import Path
+lazy from ...deps import orjson
 
 log = logging.getLogger(__name__)
 

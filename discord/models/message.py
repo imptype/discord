@@ -1,4 +1,3 @@
-from datetime import datetime
 from ..abc import PartialModel, MISSING
 from .user import User
 from .enums import MessageFlags
@@ -6,6 +5,8 @@ from .guild import PartialGuild
 from .member import Member
 from .params import edit_params
 from .channel import PartialChannel
+
+lazy from datetime import datetime
 
 class PartialMessage(PartialModel):
   def __init__(self, app, message_id, channel):

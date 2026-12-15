@@ -6,8 +6,9 @@ app.defer(coro)    - starts coro in the background on next on async loop
 app.delay(x, coro) - starts it after x seconds
 """
 
-import asyncio
 import logging
+
+lazy import asyncio
 
 log = logging.getLogger(__name__)
 

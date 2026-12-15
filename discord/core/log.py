@@ -2,9 +2,10 @@
 log.py - use the "enable_logs()" function to enable debug logs.
 """
 
-import json
 import logging
-import orjson
+
+lazy import json
+lazy from ..deps import orjson
 
 def ansi(hex_color):
   red, green, blue = bytes.fromhex(hex_color.removeprefix('#'))

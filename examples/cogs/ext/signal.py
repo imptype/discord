@@ -1,5 +1,6 @@
-import asyncio
 import discord
+
+lazy import asyncio
 
 # This simulates a message send (because we'll hit ratelimits)
 async def send(count):

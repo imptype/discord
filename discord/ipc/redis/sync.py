@@ -16,15 +16,16 @@ Differences from the async client:
 - use_thread = True starts 1 daemon thread that blocks on the pubsub, so messages apply at once and nothing polls
 """
 
-import time
-import atexit
 import logging
-import threading
-from typing import Any
-import orjson
 from ..base import SyncIPC
 from .broker import RedisBroker
 from .client import is_route_key, read_lua, BUCKET_KINDS, CHANNEL, DEFAULT_ID, KEY_BUCKET, KEY_HASH, KEY_QUEUE, KEY_ROUTE, SUBSCRIBE_TIMEOUT, WIRE_VERSION
+
+lazy import time
+lazy import atexit
+lazy import threading
+lazy from typing import Any
+lazy from ...deps import orjson
 
 log = logging.getLogger(__name__)
 

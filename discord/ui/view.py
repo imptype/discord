@@ -1,11 +1,12 @@
-import copy
-import uuid
-import types
-import inspect
 from ..abc import Component, Interactable, MISSING
 from .button import Button
 from .layout import ActionRow
 from .select import BaseSelect
+
+lazy import copy
+lazy import uuid
+lazy import types
+lazy import inspect
 
 MAX_BUTTONS_PER_ROW = 5
 

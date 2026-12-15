@@ -1,5 +1,5 @@
-from typing import Any, Concatenate
-from collections.abc import Callable, Coroutine
+lazy from typing import Any, Concatenate
+lazy from collections.abc import Callable, Coroutine
 
 MISSING = sentinel('MISSING')
 

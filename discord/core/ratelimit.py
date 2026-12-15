@@ -54,20 +54,21 @@ IPC (see ipc/ folder):
 - Disclaimer: The IPC related files and entry points were AI-assisted.
 """
 
-import time
-import asyncio
-import hashlib
 import logging
-import threading
-from typing import Any
 from contextlib import asynccontextmanager
-from collections import deque
-import orjson
 from ..abc import LoopMixin
 from ..ext import BrokerEvent, current_broker
 from ..ipc import RemoteBucketMixin, RemoteRatelimiterMixin, RemoteTokenMixin, SyncRemoteBucketMixin
 from .enums import HTTPStatus
 from .subratelimit import get_subratelimit
+
+lazy import time
+lazy import asyncio
+lazy import hashlib
+lazy import threading
+lazy from typing import Any
+lazy from collections import deque
+lazy from ..deps import orjson
 
 log = logging.getLogger(__name__)
 

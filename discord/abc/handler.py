@@ -1,6 +1,6 @@
-import copy
-import types
-import inspect
+lazy import copy
+lazy import types
+lazy import inspect
 
 class BaseHandler:
   def __init__(self, callback = None, name = None):

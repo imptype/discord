@@ -1,12 +1,11 @@
-import asyncio
 import logging
-import orjson
-from nacl.signing import VerifyKey
-from nacl.exceptions import BadSignatureError
 from ..core import AppBase, HTTPStatus
 from ..models.params import Payload
 from .server import serve
 from .handler import handler
+
+lazy import asyncio
+lazy from ..deps import nacl, orjson
 
 log = logging.getLogger(__name__)
 
@@ -15,7 +14,7 @@ class App(AppBase):
     if not public_key and not token:
       raise ValueError('Expecting at least a public_key or a token param (which fetches public_key internally)')
     super().__init__(token, application_id, reload, ipc = ipc)
-    self.verify_key = VerifyKey(bytes.fromhex(public_key)) if public_key else None # None = fetched on startup
+    self.verify_key = nacl.signing.VerifyKey(bytes.fromhex(public_key)) if public_key else None # None = fetched on startup
     self.pending_interactions = {} # {interaction id: (response_future, response_ack_future)}
 
   async def fetch(self, is_startup = False):
@@ -24,7 +23,7 @@ class App(AppBase):
     data = await super().fetch(is_startup)
     public_key = data['verify_key']
     if not self.verify_key:
-      self.verify_key = VerifyKey(bytes.fromhex(public_key))
+      self.verify_key = nacl.signing.VerifyKey(bytes.fromhex(public_key))
       log.info(f'set public key: {public_key}')
     return data
 
@@ -84,7 +83,7 @@ class App(AppBase):
     try:
       self.verify_key.verify(headers.get('x-signature-timestamp', '').encode() + body,
         bytes.fromhex(headers.get('x-signature-ed25519', '')))
-    except BadSignatureError, ValueError:
+    except nacl.exceptions.BadSignatureError, ValueError:
       return await self.respond(send, HTTPStatus.UNAUTHORIZED_401, {'error': 'invalid signature'})
 
     payload = orjson.loads(body)

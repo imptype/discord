@@ -21,10 +21,11 @@ Params:
 Task loops will continue errors (waits again).
 """
 
-import asyncio
 import logging
-from typing import Any, cast
 from ..abc import Handler, RegistrarMixin
+
+lazy import asyncio
+lazy from typing import Any, cast
 
 log = logging.getLogger(__name__)
 

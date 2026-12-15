@@ -1,10 +1,11 @@
-import sys
-import asyncio
-import inspect
 import logging
-import importlib
-from pathlib import Path
 from ..abc import BaseHandler, RegistrarMixin
+
+lazy import sys
+lazy import asyncio
+lazy import inspect
+lazy import importlib
+lazy from pathlib import Path
 
 log = logging.getLogger(__name__)
 

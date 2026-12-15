@@ -12,12 +12,13 @@ acquire state, then make one trip to Redis with the ticket count or so).
 A nice use case for this is in serverless functions too. (Consider filtering with RedisBroker!)
 """
 
-import time
-import asyncio
 import logging
-import multiprocessing
-from io import StringIO
 import discord
+
+lazy import time
+lazy import asyncio
+lazy import multiprocessing
+lazy from io import StringIO
 
 WORKERS = 2 # number of processes
 MESSAGE_COUNT = 10 # X messages (x2 for 2 processes)

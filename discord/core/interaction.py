@@ -1,9 +1,10 @@
-from typing import Any
 from ..abc import Snowflake, MISSING
 from ..models import edit_params
 from .enums import OptionType
 from .modal import ModalResult
 from .response import AutocompleteResponse, CommandResponse, ComponentResponse, ModalResponse
+
+lazy from typing import Any
 
 def resolve_user(interaction, user_id):
   model = interaction.app.model

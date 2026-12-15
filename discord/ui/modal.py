@@ -2,9 +2,10 @@
 modal.py - currently holds modal exclusive components.
 """
 
-import uuid
 from ..abc import Component, clean
 from .enums import ComponentType, TextInputStyle
+
+lazy import uuid
 
 class ModalInput(Component):
   def __init__(self, *, custom_id = None, id = None):

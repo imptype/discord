@@ -23,10 +23,11 @@ Examples:
     await channel.send('hi')
 """
 
-import asyncio
-from typing import TYPE_CHECKING
 from contextlib import contextmanager
 from ..ext.broker import BurstBroker, ParentBroker
+
+lazy import asyncio
+lazy from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
   from ..core.ratelimit import BaseBucket, BaseRatelimiter, BaseToken

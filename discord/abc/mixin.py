@@ -1,5 +1,5 @@
-import asyncio
-from typing import cast
+lazy import asyncio
+lazy from typing import cast
 
 class RegistrarMixin:
   def __init__(self, **kwargs):

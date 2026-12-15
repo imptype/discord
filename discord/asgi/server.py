@@ -1,6 +1,7 @@
-import asyncio
 import logging
-from http import HTTPStatus
+
+lazy import asyncio
+lazy from http import HTTPStatus
 
 log = logging.getLogger(__name__)
 

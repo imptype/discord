@@ -12,12 +12,13 @@ Example:
     do_something()
 """
 
-import time
-import asyncio
-import threading
-from collections import deque
 from ..abc import run_sync
 from .broker import BrokerEvent, ParentBroker
+
+lazy import time
+lazy import asyncio
+lazy import threading
+lazy from collections import deque
 
 BUCKET_IDLE_AFTER = 300
 MAX_BUCKETS = 256

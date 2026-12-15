@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+lazy from datetime import datetime, UTC
 
 DISCORD_EPOCH = 1420070400000
 

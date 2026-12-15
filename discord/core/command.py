@@ -1,12 +1,13 @@
-import copy
-import types
-import inspect
-from typing import Any, cast
 from functools import cached_property
 from ..abc import Handler, RegistrarMixin, clean
 from ..models import parse_arguments
 from .enums import CommandType, OptionType
 from .interaction import AutocompleteInteraction, MessageInteraction, SlashInteraction, UserInteraction
+
+lazy import copy
+lazy import types
+lazy import inspect
+lazy from typing import Any, cast
 
 class BaseCommand(Handler):
   pass

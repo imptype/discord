@@ -1,7 +1,8 @@
 import os
-import uuid
 from datetime import datetime, UTC
 import discord
+
+lazy import uuid
 
 app = discord.App(
   public_key = os.environ['PUBLIC_KEY'],

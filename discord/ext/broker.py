@@ -32,11 +32,12 @@ Notes:
 - Brokers that share state with other processes (RemoteBroker, RedisBroker) is in ipc/.
 """
 
-import math
-import inspect
 import logging
 from enum import StrEnum
 from contextvars import ContextVar
+
+lazy import math
+lazy import inspect
 
 log = logging.getLogger(__name__)
 
