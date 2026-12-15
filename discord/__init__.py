@@ -19,7 +19,7 @@ from .core import (
   SubCommand, SyncWebhook, UserCommand, UserInteraction, UserOption, Webhook, command_namespace as command, enable_logs,
   modal
 )
-from .rest import HTTPClient, HTTPStatus, Route, API
+from .rest import HTTPClient, HTTPStatus, Route
 from .models import (
   Channel, Context, Guild, Member, Message, MessageFlags, PartialChannel, PartialGuild, PartialMember, PartialMessage,
   PartialUser, User

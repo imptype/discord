@@ -1,8 +1,7 @@
 from typing import Any
-from ..abc import API
-from ..abc import Route
-from ..deps import aiohttp
 from ..models import Payload
+from .api import API
+from .route import Route
 
 class Response:
   status: Any
@@ -11,23 +10,23 @@ class Response:
 
   def __init__(self, status, headers, content) -> None: ...
 
-def sync_request(route: Route, params: dict[str, Any], headers: dict[str, str], data: bytes | None) -> Response: ...
+def sync_request(route, params, headers, data) -> Any: ...
 
-async def async_request(session: aiohttp.ClientSession, route: Route, params: dict[str, Any], headers: dict[str, str], data: bytes | None) -> Response: ...
+async def async_request(session, route, params, headers, data) -> Any: ...
 
 class HTTPClient(API):
   """
   TODO
 
   Attributes:
-    token: The token used to make authorized HTTP requests.
+    token: TODO
     application_id: TODO
     use_sync: TODO
     ratelimiter: TODO
     cleanup_task: TODO
   """
 
-  token: str | None
+  token: Any # TODO
   application_id: Any # TODO
   use_sync: Any # TODO
   ratelimiter: Any # TODO

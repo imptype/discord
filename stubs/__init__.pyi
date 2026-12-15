@@ -77,7 +77,6 @@ from .core import modal as modal
 from .core import Choice as Choice
 from .core import Option as Option
 from .core import Webhook as Webhook
-from .core import HTTPClient as HTTPClient
 from .core import OptionType as OptionType
 from .core import RoleOption as RoleOption
 from .core import SubCommand as SubCommand
@@ -116,6 +115,9 @@ from .core import InteractionResponse as InteractionResponse
 from .core import AutocompleteResponse as AutocompleteResponse
 from .core import ComponentInteraction as ComponentInteraction
 from .core import AutocompleteInteraction as AutocompleteInteraction
+from .rest import Route as Route
+from .rest import HTTPClient as HTTPClient
+from .rest import HTTPStatus as HTTPStatus
 from .models import User as User
 from .models import Guild as Guild
 from .models import Member as Member

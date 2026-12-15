@@ -1,5 +1,3 @@
-from .api import API as API
-from .api import Route as Route
 from .meta import __url__ as __url__
 from .meta import __title__ as __title__
 from .meta import __version__ as __version__

@@ -30,12 +30,12 @@ class Opcode(IntEnum):
 def format_debug(payload, redact = ...) -> Any: ...
 
 class Connection:
-  ws: aiohttp.ClientWebSocketResponse
   http: Any
   token: Any
   masked_token: Any
   intents: Any
   on_event: Any
+  ws: aiohttp.ClientWebSocketResponse
   sequence: Any
   session_id: Any
   resume_url: Any

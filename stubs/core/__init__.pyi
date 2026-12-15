@@ -1,8 +1,6 @@
 from .log import enable_logs as enable_logs
 from .log import format_json as format_json
 from .base import AppBase as AppBase
-from .http import HTTPClient as HTTPClient
-from .enums import HTTPStatus as HTTPStatus
 from .enums import OptionType as OptionType
 from .enums import CommandType as CommandType
 from .enums import ResponseType as ResponseType
