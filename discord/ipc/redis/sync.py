@@ -83,7 +83,7 @@ class SyncRedis(SyncIPC):
 
   def start(self, ratelimiter = None): # None = the process wide sync ratelimiter
     if ratelimiter is None:
-      from ...core.ratelimit import SYNC_RATELIMITER
+      from ...rest.ratelimit import SYNC_RATELIMITER
       ratelimiter = SYNC_RATELIMITER
     self.attach(ratelimiter)
     try:

@@ -1,5 +1,6 @@
 import logging
-from ..core import AppBase, HTTPStatus
+from ..core import AppBase
+from ..rest import HTTPStatus
 from ..models.params import Payload
 from .server import serve
 from .handler import handler

@@ -1,7 +1,6 @@
 from .log import enable_logs, format_json
 from .base import AppBase
-from .http import HTTPClient
-from .enums import CommandType, HTTPStatus, InteractionType, OptionType, ResponseType
+from .enums import CommandType, InteractionType, OptionType, ResponseType
 from .modal import Modal, ModalResult, modal
 from .option import (
   AttachmentOption, BooleanOption, ChannelOption, Choice, IntegerOption, MentionableOption, NumberOption, Option,

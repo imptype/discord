@@ -1,6 +1,6 @@
 # This file was 100% AI-assisted-PC (See the `AI_DISCLOSURE.md` file for more information).
 """
-remote.py - the IPC side of the ratelimiter, mixed into Token, Bucket, SyncBucket and the ratelimiters in core/ratelimit.py.
+remote.py - the IPC side of the ratelimiter, mixed into Token, Bucket, SyncBucket and the ratelimiters in rest/ratelimit.py.
 
 Notes:
 - apply_remote_*() never emit, or two processes would echo each other forever.
@@ -30,7 +30,7 @@ lazy import asyncio
 lazy from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-  from ..core.ratelimit import BaseBucket, BaseRatelimiter, BaseToken
+  from ..rest.ratelimit import BaseBucket, BaseRatelimiter, BaseToken
 else:
   BaseBucket = BaseRatelimiter = BaseToken = object
 

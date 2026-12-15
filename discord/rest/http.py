@@ -1,7 +1,9 @@
 import logging
-from ..abc import Route, __url__, __version__, API
+from ..abc import __url__, __version__
 from ..models import Payload
+from .api import API
 from .enums import HTTPStatus
+from .route import Route
 from .ratelimit import Ratelimiter, SYNC_RATELIMITER
 
 lazy import time

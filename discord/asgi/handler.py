@@ -1,5 +1,6 @@
 import logging
-from ..core import HTTPStatus, InteractionType, ResponseType
+from ..core import InteractionType, ResponseType
+from ..rest import HTTPStatus
 
 lazy import asyncio
 

@@ -13,12 +13,13 @@ from .ext import (
 from .core import (
   AttachmentOption, AutocompleteInteraction, AutocompleteResponse, BooleanOption, ChannelOption, Choice,
   CommandInteraction, CommandResponse, CommandType, ComponentInteraction, ComponentResponse, FollowupWebhook,
-  HTTPClient, IntegerOption, Interaction, InteractionCommand, InteractionResponse, InteractionType, MentionableOption,
+  IntegerOption, Interaction, InteractionCommand, InteractionResponse, InteractionType, MentionableOption,
   MessageCommand, MessageInteraction, Modal, ModalInteraction, ModalResponse, ModalResult, NumberOption, Option,
   OptionType, PartialWebhook, PrefixCommand, ResponseType, RoleOption, SlashCommand, SlashInteraction, StringOption,
   SubCommand, SyncWebhook, UserCommand, UserInteraction, UserOption, Webhook, command_namespace as command, enable_logs,
   modal
 )
+from .rest import HTTPClient, HTTPStatus, Route, API
 from .models import (
   Channel, Context, Guild, Member, Message, MessageFlags, PartialChannel, PartialGuild, PartialMember, PartialMessage,
   PartialUser, User

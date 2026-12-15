@@ -1,4 +1,3 @@
-from .api import Route, API
 from .meta import __title__, __url__, __version__
 from .mixin import LoopMixin, RegistrarMixin
 from .model import PartialModel, Snowflake, snowflake_time

@@ -1,7 +1,7 @@
 import logging
 from ..abc import __title__, __version__
 from ..ext import BrokerMixin, CogMixin, CustomRatelimitMixin, Lifespan, LifespanMixin, SchedulerMixin, SignalMixin, TaskMixin
-from .http import HTTPClient
+from ..rest import HTTPClient
 from .command import CommandMixin
 from .factory import ModelFactory
 from .component import ComponentMixin
