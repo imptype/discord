@@ -127,16 +127,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/auto-moderation/rules/{rule_id}', guild_id = guild_id, rule_id = rule_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/auto-moderation#create-auto-moderation-rule
-  async def create_auto_moderation_rule(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/auto-moderation/rules', guild_id = guild_id), body = data, authorize = True)
+  async def create_auto_moderation_rule(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/auto-moderation/rules', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/auto-moderation#modify-auto-moderation-rule
-  async def update_auto_moderation_rule(self, guild_id, rule_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/auto-moderation/rules/{rule_id}', guild_id = guild_id, rule_id = rule_id), body = data, authorize = True)
+  async def update_auto_moderation_rule(self, guild_id, rule_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/auto-moderation/rules/{rule_id}', guild_id = guild_id, rule_id = rule_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/auto-moderation#delete-auto-moderation-rule
-  async def delete_auto_moderation_rule(self, guild_id, rule_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/auto-moderation/rules/{rule_id}', guild_id = guild_id, rule_id = rule_id), authorize = True)
+  async def delete_auto_moderation_rule(self, guild_id, rule_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/auto-moderation/rules/{rule_id}', guild_id = guild_id, rule_id = rule_id), authorize = True, reason = reason)
 
   # =======================================================================
   # Channels Resource https://docs.discord.com/developers/resources/channel
@@ -146,36 +146,44 @@ class API:
     return await self.request(Route('GET', '/channels/{channel_id}', channel_id = channel_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/channel#modify-channel
-  async def update_channel(self, channel_id, data):
-    return await self.request(Route('PATCH', '/channels/{channel_id}', channel_id = channel_id), body = data, authorize = True)
+  async def update_channel(self, channel_id, data, reason = None):
+    return await self.request(Route('PATCH', '/channels/{channel_id}', channel_id = channel_id), body = data, authorize = True, reason = reason)
+
+  # https://docs.discord.com/developers/resources/channel#get-channel-member-permissions
+  async def get_channel_member_permissions(self, channel_id, user_id, implicit = None):
+    return await self.request(Route('GET', '/channels/{channel_id}/permissions/member/{user_id}', channel_id = channel_id, user_id = user_id), authorize = True, implicit = implicit)
+
+  # https://docs.discord.com/developers/resources/channel#get-channel-role-permissions
+  async def get_channel_role_permissions(self, channel_id, role_id, implicit = None):
+    return await self.request(Route('GET', '/channels/{channel_id}/permissions/role/{role_id}', channel_id = channel_id, role_id = role_id), authorize = True, implicit = implicit)
 
   # https://docs.discord.com/developers/resources/channel#set-voice-channel-status
-  async def update_voice_channel_status(self, channel_id, data):
-    return await self.request(Route('PUT', '/channels/{channel_id}/voice-status', channel_id = channel_id), body = data, authorize = True)
+  async def update_voice_channel_status(self, channel_id, data, reason = None):
+    return await self.request(Route('PUT', '/channels/{channel_id}/voice-status', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#deleteclose-channel
-  async def delete_channel(self, channel_id):
-    return await self.request(Route('DELETE', '/channels/{channel_id}', channel_id = channel_id), authorize = True)
+  async def delete_channel(self, channel_id, reason = None):
+    return await self.request(Route('DELETE', '/channels/{channel_id}', channel_id = channel_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#edit-channel-permissions
-  async def set_channel_permission_overwrite(self, channel_id, overwrite_id, data):
-    return await self.request(Route('PUT', '/channels/{channel_id}/permissions/{overwrite_id}', channel_id = channel_id, overwrite_id = overwrite_id), body = data, authorize = True)
+  async def set_channel_permission_overwrite(self, channel_id, overwrite_id, data, reason = None):
+    return await self.request(Route('PUT', '/channels/{channel_id}/permissions/{overwrite_id}', channel_id = channel_id, overwrite_id = overwrite_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#get-channel-invites
   async def list_channel_invites(self, channel_id):
     return await self.request(Route('GET', '/channels/{channel_id}/invites', channel_id = channel_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/channel#create-channel-invite
-  async def create_channel_invite(self, channel_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/invites', channel_id = channel_id), body = data, authorize = True)
+  async def create_channel_invite(self, channel_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/invites', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#delete-channel-permission
-  async def delete_channel_permission_overwrite(self, channel_id, overwrite_id):
-    return await self.request(Route('DELETE', '/channels/{channel_id}/permissions/{overwrite_id}', channel_id = channel_id, overwrite_id = overwrite_id), authorize = True)
+  async def delete_channel_permission_overwrite(self, channel_id, overwrite_id, reason = None):
+    return await self.request(Route('DELETE', '/channels/{channel_id}/permissions/{overwrite_id}', channel_id = channel_id, overwrite_id = overwrite_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#follow-announcement-channel
-  async def follow_channel(self, channel_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/followers', channel_id = channel_id), body = data, authorize = True)
+  async def follow_channel(self, channel_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/followers', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#trigger-typing-indicator
   async def trigger_typing_indicator(self, channel_id):
@@ -190,12 +198,12 @@ class API:
     return await self.request(Route('DELETE', '/channels/{channel_id}/recipients/{user_id}', channel_id = channel_id, user_id = user_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/channel#start-thread-from-message
-  async def create_thread_from_message(self, channel_id, message_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/messages/{message_id}/threads', channel_id = channel_id, message_id = message_id), body = data, authorize = True)
+  async def create_thread_from_message(self, channel_id, message_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/messages/{message_id}/threads', channel_id = channel_id, message_id = message_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#start-thread-without-message
-  async def create_thread(self, channel_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/threads', channel_id = channel_id), body = data, authorize = True)
+  async def create_thread(self, channel_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/threads', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/channel#join-thread
   async def join_thread(self, channel_id):
@@ -245,16 +253,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/emojis/{emoji_id}', guild_id = guild_id, emoji_id = emoji_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/emoji#create-guild-emoji
-  async def create_guild_emoji(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/emojis', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_emoji(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/emojis', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/emoji#modify-guild-emoji
-  async def update_guild_emoji(self, guild_id, emoji_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/emojis/{emoji_id}', guild_id = guild_id, emoji_id = emoji_id), body = data, authorize = True)
+  async def update_guild_emoji(self, guild_id, emoji_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/emojis/{emoji_id}', guild_id = guild_id, emoji_id = emoji_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/emoji#delete-guild-emoji
-  async def delete_guild_emoji(self, guild_id, emoji_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/emojis/{emoji_id}', guild_id = guild_id, emoji_id = emoji_id), authorize = True)
+  async def delete_guild_emoji(self, guild_id, emoji_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/emojis/{emoji_id}', guild_id = guild_id, emoji_id = emoji_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/emoji#list-application-emojis
   async def list_application_emojis(self, application_id):
@@ -322,20 +330,20 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/preview', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild
-  async def update_guild(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}', guild_id = guild_id), body = data, authorize = True)
+  async def update_guild(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-channels
   async def list_guild_channels(self, guild_id, authorize: bool | str = True):
     return await self.request(Route('GET', '/guilds/{guild_id}/channels', guild_id = guild_id), authorize = authorize)
 
   # https://docs.discord.com/developers/resources/guild#create-guild-channel
-  async def create_guild_channel(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/channels', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_channel(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/channels', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-channel-positions
-  async def bulk_update_guild_channels(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/channels', guild_id = guild_id), body = data, authorize = True)
+  async def bulk_update_guild_channels(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/channels', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#list-active-guild-threads
   async def get_active_guild_threads(self, guild_id):
@@ -350,32 +358,36 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/members', guild_id = guild_id), authorize = True, limit = limit, after = after)
 
   # https://docs.discord.com/developers/resources/guild#search-guild-members
-  async def search_guild_members(self, guild_id, limit = None, query = None):
-    return await self.request(Route('GET', '/guilds/{guild_id}/members/search', guild_id = guild_id), authorize = True, limit = limit, query = query)
+  async def search_guild_members(self, guild_id, query, limit = None):
+    return await self.request(Route('GET', '/guilds/{guild_id}/members/search', guild_id = guild_id), authorize = True, query = query, limit = limit)
+
+  # https://docs.discord.com/developers/resources/guild#get-guild-member-permissions
+  async def get_guild_member_permissions(self, guild_id, user_id):
+    return await self.request(Route('GET', '/guilds/{guild_id}/permissions/member/{user_id}', guild_id = guild_id, user_id = user_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#add-guild-member
   async def add_guild_member(self, guild_id, user_id, data):
     return await self.request(Route('PUT', '/guilds/{guild_id}/members/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-member
-  async def update_guild_member(self, guild_id, user_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/members/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True)
+  async def update_guild_member(self, guild_id, user_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/members/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#modify-current-member
-  async def update_my_guild_member(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/members/@me', guild_id = guild_id), body = data, authorize = True)
+  async def update_my_guild_member(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/members/@me', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#add-guild-member-role
-  async def add_guild_member_role(self, guild_id, user_id, role_id):
-    return await self.request(Route('PUT', '/guilds/{guild_id}/members/{user_id}/roles/{role_id}', guild_id = guild_id, user_id = user_id, role_id = role_id), authorize = True)
+  async def add_guild_member_role(self, guild_id, user_id, role_id, reason = None):
+    return await self.request(Route('PUT', '/guilds/{guild_id}/members/{user_id}/roles/{role_id}', guild_id = guild_id, user_id = user_id, role_id = role_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#remove-guild-member-role
-  async def delete_guild_member_role(self, guild_id, user_id, role_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/members/{user_id}/roles/{role_id}', guild_id = guild_id, user_id = user_id, role_id = role_id), authorize = True)
+  async def delete_guild_member_role(self, guild_id, user_id, role_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/members/{user_id}/roles/{role_id}', guild_id = guild_id, user_id = user_id, role_id = role_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#remove-guild-member
-  async def delete_guild_member(self, guild_id, user_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/members/{user_id}', guild_id = guild_id, user_id = user_id), authorize = True)
+  async def delete_guild_member(self, guild_id, user_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/members/{user_id}', guild_id = guild_id, user_id = user_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-bans
   async def list_guild_bans(self, guild_id, limit = None, before = None, after = None):
@@ -386,16 +398,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/bans/{user_id}', guild_id = guild_id, user_id = user_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#create-guild-ban
-  async def ban_user_from_guild(self, guild_id, user_id, data):
-    return await self.request(Route('PUT', '/guilds/{guild_id}/bans/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True)
+  async def ban_user_from_guild(self, guild_id, user_id, data, reason = None):
+    return await self.request(Route('PUT', '/guilds/{guild_id}/bans/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#remove-guild-ban
-  async def unban_user_from_guild(self, guild_id, user_id, data):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/bans/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True)
+  async def unban_user_from_guild(self, guild_id, user_id, data, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/bans/{user_id}', guild_id = guild_id, user_id = user_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#bulk-guild-ban
-  async def bulk_ban_users_from_guild(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/bulk-ban', guild_id = guild_id), body = data, authorize = True)
+  async def bulk_ban_users_from_guild(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/bulk-ban', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-roles
   async def list_guild_roles(self, guild_id):
@@ -405,33 +417,37 @@ class API:
   async def get_guild_role(self, guild_id, role_id):
     return await self.request(Route('GET', '/guilds/{guild_id}/roles/{role_id}', guild_id = guild_id, role_id = role_id), authorize = True)
 
+  # https://docs.discord.com/developers/resources/guild#get-guild-role-permissions
+  async def get_guild_role_permissions(self, guild_id, role_id):
+    return await self.request(Route('GET', '/guilds/{guild_id}/permissions/role/{role_id}', guild_id = guild_id, role_id = role_id), authorize = True)
+
   # https://docs.discord.com/developers/resources/guild#get-guild-role-member-counts
   async def guild_role_member_counts(self, guild_id):
     return await self.request(Route('GET', '/guilds/{guild_id}/roles/member-counts', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#create-guild-role
-  async def create_guild_role(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/roles', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_role(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/roles', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-role-positions
-  async def bulk_update_guild_roles(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/roles', guild_id = guild_id), body = data, authorize = True)
+  async def bulk_update_guild_roles(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/roles', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-role
-  async def update_guild_role(self, guild_id, role_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/roles/{role_id}', guild_id = guild_id, role_id = role_id), body = data, authorize = True)
+  async def update_guild_role(self, guild_id, role_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/roles/{role_id}', guild_id = guild_id, role_id = role_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#delete-guild-role
-  async def delete_guild_role(self, guild_id, role_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/roles/{role_id}', guild_id = guild_id, role_id = role_id), authorize = True)
+  async def delete_guild_role(self, guild_id, role_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/roles/{role_id}', guild_id = guild_id, role_id = role_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-prune-count
   async def preview_prune_guild(self, guild_id, days = None, include_roles = None):
     return await self.request(Route('GET', '/guilds/{guild_id}/prune', guild_id = guild_id), authorize = True, days = days, include_roles = include_roles)
 
   # https://docs.discord.com/developers/resources/guild#begin-guild-prune
-  async def prune_guild(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/prune', guild_id = guild_id), body = data, authorize = True)
+  async def prune_guild(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/prune', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-voice-regions
   async def list_guild_voice_regions(self, guild_id):
@@ -446,16 +462,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/integrations', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#delete-guild-integration
-  async def delete_guild_integration(self, guild_id, integration_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/integrations/{integration_id}', guild_id = guild_id, integration_id = integration_id), authorize = True)
+  async def delete_guild_integration(self, guild_id, integration_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/integrations/{integration_id}', guild_id = guild_id, integration_id = integration_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-widget-settings
   async def get_guild_widget_settings(self, guild_id):
     return await self.request(Route('GET', '/guilds/{guild_id}/widget', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-widget
-  async def update_guild_widget_settings(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/widget', guild_id = guild_id), body = data, authorize = True)
+  async def update_guild_widget_settings(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/widget', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-widget
   async def get_guild_widget(self, guild_id):
@@ -474,16 +490,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/welcome-screen', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-welcome-screen
-  async def update_guild_welcome_screen(self, guild_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/welcome-screen', guild_id = guild_id), body = data, authorize = True)
+  async def update_guild_welcome_screen(self, guild_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/welcome-screen', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#get-guild-onboarding
   async def get_guilds_onboarding(self, guild_id):
     return await self.request(Route('GET', '/guilds/{guild_id}/onboarding', guild_id = guild_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-onboarding
-  async def put_guilds_onboarding(self, guild_id, data):
-    return await self.request(Route('PUT', '/guilds/{guild_id}/onboarding', guild_id = guild_id), body = data, authorize = True)
+  async def put_guilds_onboarding(self, guild_id, data, reason = None):
+    return await self.request(Route('PUT', '/guilds/{guild_id}/onboarding', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild#modify-guild-incident-actions
   async def update_guild_incident_actions(self, guild_id, data):
@@ -497,16 +513,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/scheduled-events', guild_id = guild_id), authorize = True, with_user_count = with_user_count)
 
   # https://docs.discord.com/developers/resources/guild-scheduled-event#create-guild-scheduled-event
-  async def create_guild_scheduled_event(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/scheduled-events', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_scheduled_event(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/scheduled-events', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event
   async def get_guild_scheduled_event(self, guild_id, guild_scheduled_event_id, with_user_count = None):
     return await self.request(Route('GET', '/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}', guild_id = guild_id, guild_scheduled_event_id = guild_scheduled_event_id), authorize = True, with_user_count = with_user_count)
 
   # https://docs.discord.com/developers/resources/guild-scheduled-event#modify-guild-scheduled-event
-  async def update_guild_scheduled_event(self, guild_id, guild_scheduled_event_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}', guild_id = guild_id, guild_scheduled_event_id = guild_scheduled_event_id), body = data, authorize = True)
+  async def update_guild_scheduled_event(self, guild_id, guild_scheduled_event_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}', guild_id = guild_id, guild_scheduled_event_id = guild_scheduled_event_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/guild-scheduled-event#delete-guild-scheduled-event
   async def delete_guild_scheduled_event(self, guild_id, guild_scheduled_event_id):
@@ -551,8 +567,8 @@ class API:
     return await self.request(Route('GET', '/invites/{code}', code = code), with_counts = with_counts, guild_scheduled_event_id = guild_scheduled_event_id, target_channel_id = target_channel_id, target_message_id = target_message_id)
 
   # https://docs.discord.com/developers/resources/invite#delete-invite
-  async def invite_revoke(self, code):
-    return await self.request(Route('DELETE', '/invites/{code}', code = code), authorize = True)
+  async def invite_revoke(self, code, reason = None):
+    return await self.request(Route('DELETE', '/invites/{code}', code = code), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/invite#get-target-users
   async def get_invite_target_users(self, code):
@@ -701,20 +717,20 @@ class API:
     return await self.request(Route('DELETE', '/channels/{channel_id}/messages/{message_id}', channel_id = channel_id, message_id = message_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/message#bulk-delete-messages
-  async def bulk_delete_messages(self, channel_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/messages/bulk-delete', channel_id = channel_id), body = data, authorize = True)
+  async def bulk_delete_messages(self, channel_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/messages/bulk-delete', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/message#get-channel-pins
   async def list_pins(self, channel_id, before = None, limit = None):
     return await self.request(Route('GET', '/channels/{channel_id}/messages/pins', channel_id = channel_id), authorize = True, before = before, limit = limit)
 
   # https://docs.discord.com/developers/resources/message#pin-message
-  async def create_pin(self, channel_id, message_id):
-    return await self.request(Route('PUT', '/channels/{channel_id}/messages/pins/{message_id}', channel_id = channel_id, message_id = message_id), authorize = True)
+  async def create_pin(self, channel_id, message_id, reason = None):
+    return await self.request(Route('PUT', '/channels/{channel_id}/messages/pins/{message_id}', channel_id = channel_id, message_id = message_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/message#unpin-message
-  async def delete_pin(self, channel_id, message_id):
-    return await self.request(Route('DELETE', '/channels/{channel_id}/messages/pins/{message_id}', channel_id = channel_id, message_id = message_id), authorize = True)
+  async def delete_pin(self, channel_id, message_id, reason = None):
+    return await self.request(Route('DELETE', '/channels/{channel_id}/messages/pins/{message_id}', channel_id = channel_id, message_id = message_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/message#get-pinned-messages-deprecated
   # deprecated
@@ -792,35 +808,35 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/soundboard-sounds/{sound_id}', guild_id = guild_id, sound_id = sound_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/soundboard#create-guild-soundboard-sound
-  async def create_guild_soundboard_sound(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/soundboard-sounds', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_soundboard_sound(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/soundboard-sounds', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/soundboard#modify-guild-soundboard-sound
-  async def update_guild_soundboard_sound(self, guild_id, sound_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/soundboard-sounds/{sound_id}', guild_id = guild_id, sound_id = sound_id), body = data, authorize = True)
+  async def update_guild_soundboard_sound(self, guild_id, sound_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/soundboard-sounds/{sound_id}', guild_id = guild_id, sound_id = sound_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/soundboard#delete-guild-soundboard-sound
-  async def delete_guild_soundboard_sound(self, guild_id, sound_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/soundboard-sounds/{sound_id}', guild_id = guild_id, sound_id = sound_id), authorize = True)
+  async def delete_guild_soundboard_sound(self, guild_id, sound_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/soundboard-sounds/{sound_id}', guild_id = guild_id, sound_id = sound_id), authorize = True, reason = reason)
 
   # ====================================================================================
   # Stage Instance Resource https://docs.discord.com/developers/resources/stage-instance
 
   # https://docs.discord.com/developers/resources/stage-instance#create-stage-instance
-  async def create_stage_instance(self, data):
-    return await self.request(Route('POST', '/stage-instances'), body = data, authorize = True)
+  async def create_stage_instance(self, data, reason = None):
+    return await self.request(Route('POST', '/stage-instances'), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/stage-instance#get-stage-instance
   async def get_stage_instance(self, channel_id):
     return await self.request(Route('GET', '/stage-instances/{channel_id}', channel_id = channel_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/stage-instance#modify-stage-instance
-  async def update_stage_instance(self, channel_id, data):
-    return await self.request(Route('PATCH', '/stage-instances/{channel_id}', channel_id = channel_id), body = data, authorize = True)
+  async def update_stage_instance(self, channel_id, data, reason = None):
+    return await self.request(Route('PATCH', '/stage-instances/{channel_id}', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/stage-instance#delete-stage-instance
-  async def delete_stage_instance(self, channel_id):
-    return await self.request(Route('DELETE', '/stage-instances/{channel_id}', channel_id = channel_id), authorize = True)
+  async def delete_stage_instance(self, channel_id, reason = None):
+    return await self.request(Route('DELETE', '/stage-instances/{channel_id}', channel_id = channel_id), authorize = True, reason = reason)
 
   # ======================================================================
   # Sticker Resource https://docs.discord.com/developers/resources/sticker
@@ -846,16 +862,16 @@ class API:
     return await self.request(Route('GET', '/guilds/{guild_id}/stickers/{sticker_id}', guild_id = guild_id, sticker_id = sticker_id), authorize = True)
 
   # https://docs.discord.com/developers/resources/sticker#create-guild-sticker
-  async def create_guild_sticker(self, guild_id, data):
-    return await self.request(Route('POST', '/guilds/{guild_id}/stickers', guild_id = guild_id), body = data, authorize = True)
+  async def create_guild_sticker(self, guild_id, data, reason = None):
+    return await self.request(Route('POST', '/guilds/{guild_id}/stickers', guild_id = guild_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/sticker#modify-guild-sticker
-  async def update_guild_sticker(self, guild_id, sticker_id, data):
-    return await self.request(Route('PATCH', '/guilds/{guild_id}/stickers/{sticker_id}', guild_id = guild_id, sticker_id = sticker_id), body = data, authorize = True)
+  async def update_guild_sticker(self, guild_id, sticker_id, data, reason = None):
+    return await self.request(Route('PATCH', '/guilds/{guild_id}/stickers/{sticker_id}', guild_id = guild_id, sticker_id = sticker_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/sticker#delete-guild-sticker
-  async def delete_guild_sticker(self, guild_id, sticker_id):
-    return await self.request(Route('DELETE', '/guilds/{guild_id}/stickers/{sticker_id}', guild_id = guild_id, sticker_id = sticker_id), authorize = True)
+  async def delete_guild_sticker(self, guild_id, sticker_id, reason = None):
+    return await self.request(Route('DELETE', '/guilds/{guild_id}/stickers/{sticker_id}', guild_id = guild_id, sticker_id = sticker_id), authorize = True, reason = reason)
 
   # ================================================================================
   # Subscription Resource https://docs.discord.com/developers/resources/subscription
@@ -942,8 +958,8 @@ class API:
   # Webhook Resource https://docs.discord.com/developers/resources/webhook
 
   # https://docs.discord.com/developers/resources/webhook#create-webhook
-  async def create_webhook(self, channel_id, data):
-    return await self.request(Route('POST', '/channels/{channel_id}/webhooks', channel_id = channel_id), body = data, authorize = True)
+  async def create_webhook(self, channel_id, data, reason = None):
+    return await self.request(Route('POST', '/channels/{channel_id}/webhooks', channel_id = channel_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/webhook#get-channel-webhooks
   async def list_channel_webhooks(self, channel_id):
@@ -962,16 +978,16 @@ class API:
     return await self.request(Route('GET', '/webhooks/{webhook_id}/{webhook_token}', webhook_id = webhook_id, webhook_token = webhook_token))
 
   # https://docs.discord.com/developers/resources/webhook#modify-webhook
-  async def update_webhook(self, webhook_id, data):
-    return await self.request(Route('PATCH', '/webhooks/{webhook_id}', webhook_id = webhook_id), body = data, authorize = True)
+  async def update_webhook(self, webhook_id, data, reason = None):
+    return await self.request(Route('PATCH', '/webhooks/{webhook_id}', webhook_id = webhook_id), body = data, authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/webhook#modify-webhook-with-token
   async def update_webhook_by_token(self, webhook_id, webhook_token, data):
     return await self.request(Route('PATCH', '/webhooks/{webhook_id}/{webhook_token}', webhook_id = webhook_id, webhook_token = webhook_token), body = data)
 
   # https://docs.discord.com/developers/resources/webhook#delete-webhook
-  async def delete_webhook(self, webhook_id):
-    return await self.request(Route('DELETE', '/webhooks/{webhook_id}', webhook_id = webhook_id), authorize = True)
+  async def delete_webhook(self, webhook_id, reason = None):
+    return await self.request(Route('DELETE', '/webhooks/{webhook_id}', webhook_id = webhook_id), authorize = True, reason = reason)
 
   # https://docs.discord.com/developers/resources/webhook#delete-webhook-with-token
   async def delete_webhook_by_token(self, webhook_id, webhook_token):
