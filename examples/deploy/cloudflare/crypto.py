@@ -3,7 +3,7 @@
 crypto.py - ed25519 signature check (RFC 8032), to replace PyNaCl.
 """
 
-lazy import hashlib
+import hashlib
 
 P = 2 ** 255 - 19
 Q = 2 ** 252 + 27742317777372353535851937790883648493

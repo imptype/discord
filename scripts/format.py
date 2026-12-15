@@ -19,7 +19,7 @@ Step 2. Applies this code styling on `.py` files:
 Step 3. Report bad names in `.py` files (expects you to fix them manually):
 1. Classes and type aliases must start with a capital letter (PascalCase).
 2. Functions and variable names are snake_case, with each "part" all lower_CASE or UPPER_case.
-- For the above, skip Enums members, TYPE_CHECKING blocks, files in the NAMING_SKIP set, and
+- For the above, skip Enums members, TYPE_CHECKING blocks, files or folders in the NAMING_SKIP set, and
   lines with `# naming: ignore` opt-out comment.
 
 Step 4. Applies this code styling on `.toml` files:
@@ -37,7 +37,7 @@ Import order rules for `.py` and `.pyi` files (top-level imports only):
 5. Then by line length, shortest first, then alphabetical.
 6. Names on one line are ordered by class, function, then constant, each alphabetical.
 7. Lazy imports are their own block after non-lazy imports, with 1 blank line in between.
-   - Also converts imports to lazy where possible and is safe.
+   - Also converts imports to lazy where possible and is safe (excludes in LAZY_SKIP).
 8. A comment line between imports leaves that block unsorted (treated as a new block).
 9. For `__init__.py` imports, over 120 characters gets the "hanging-indent" style.
 
@@ -75,7 +75,8 @@ INDENT = 2
 LINE_WIDTH = 120
 LAZY_LOCAL = {'deps', 'asgi', 'gateway', 'ipc', 'redis'}  # the only local modules imported lazily
 NAMING_IGNORE = '# naming: ignore'
-NAMING_SKIP = {'cloudflare.py'}  # cf workers require a "Default" variable
+NAMING_SKIP = {'cloudflare.py'}  # file names or folders skipped by the naming check (cf workers require a "Default" variable)
+LAZY_SKIP = {'examples/deploy/cloudflare/'}  # file names or folders whose imports are never lazy (cf workers may run a Python without "lazy")
 MODES = ('', '--check', '--diff', '--selftest')
 
 EXCLUDE_DIRS = {'.git', '.venv', 'venv', 'node_modules', '__pycache__', '.mypy_cache', '.ruff_cache', '.venv-workers', 'python_modules'}
@@ -164,6 +165,24 @@ def string_rows(src):
       begins_in.update(range(tok.start[0] + 1, tok.end[0] + 1))
       ends_in.update(range(tok.start[0], tok.end[0]))
   return frozenset(begins_in), frozenset(ends_in)
+
+# --- skip lists ---
+
+def is_skipped(path, skip):
+  """True if path matches an entry of skip: a file name (cloudflare.py), a folder name, or a path
+  from the repo root (examples/deploy/cloudflare/, or a single file). A trailing / is optional."""
+  wrapped = '/' + Path(path).as_posix().removeprefix('./').strip('/') + '/'
+  for entry in skip:
+    name = entry.replace('\\', '/').removeprefix('./').strip('/')
+    if not name:
+      continue
+    name = '/' + name + '/'
+    if '/' in name[1:-1]:  # a path is anchored at the repo root
+      if wrapped.startswith(name):
+        return True
+    elif name in wrapped:  # a bare file or folder name matches anywhere
+      return True
+  return False
 
 # --- pass: quotes ---
 
@@ -657,6 +676,18 @@ def fix_lazy_imports(src):
       edits.append((begin, begin + prefix.end(), ''))
   return splice(src, edits)
 
+def fix_eager_imports(src):
+  """Remove "lazy" from every top-level import (used for files in LAZY_SKIP)."""
+  starts = line_starts(src)
+  edits = []
+  for node in parse(src).body:
+    if isinstance(node, (ast.Import, ast.ImportFrom)) and node.is_lazy and not node.col_offset:
+      begin = starts[node.lineno - 1]
+      prefix = re.match(r'lazy\s+', src[begin:])
+      assert prefix  # only lazy imports get here
+      edits.append((begin, begin + prefix.end(), ''))
+  return splice(src, edits)
+
 # --- pass: hanging imports (__init__.py only) ---
 
 def fix_hanging_imports(src):
@@ -897,8 +928,8 @@ def passes_for(path):
   if path.suffix == '.pyi':
     return STUB_PASSES
   passes = PASSES
-  if path.name in NAMING_SKIP:  # cf workers may run a Python without "lazy"
-    passes = [step for step in passes if step is not fix_lazy_imports]
+  if is_skipped(path, LAZY_SKIP):
+    passes = [fix_eager_imports if step is fix_lazy_imports else step for step in passes]
   if path.name == '__init__.py':
     i = passes.index(fix_imports) + 1
     return [*passes[:i], fix_hanging_imports, *passes[i:]]
@@ -1027,7 +1058,7 @@ def type_checking_rows(tree):
   return rows
 
 def check_names(src, path):
-  if Path(path).name in NAMING_SKIP:
+  if is_skipped(path, NAMING_SKIP):
     return []
   tree = parse(src)
   ignored = {n for n, line in enumerate(src.split('\n'), 1) if NAMING_IGNORE in line} | type_checking_rows(tree)
@@ -1180,6 +1211,17 @@ def selftest():
   if skipped:
     failures += 1
     print(f'FAIL names skip: wanted none for a file in NAMING_SKIP, got {skipped}')
+  if not (
+    is_skipped('a/b/c.py', {'c.py'}) and is_skipped('a/b/c.py', {'a/b/'}) and is_skipped('a/b/c.py', {'b'})
+    and is_skipped('a/b/c.py', {'a/b/c.py'}) and not is_skipped('a/bb/c.py', {'a/b/'})
+    and not is_skipped('x/a/b/c.py', {'a/b/'}) and not is_skipped('a/b/c.py', {'d.py'})
+  ):
+    failures += 1
+    print('FAIL is_skipped')
+  got, error = format_source('lazy import os\n', [fix_eager_imports])
+  if error or got != 'import os\n':
+    failures += 1
+    print(f'FAIL eager imports: got {got!r}, error = {error}')
   for label, before, want in TEXT_CASES:
     got = normalize_text(before)
     if got != want:
@@ -1213,7 +1255,7 @@ def selftest():
   if got != want:
     failures += 1
     print(f'FAIL error names the pass: want {want!r}, got {got!r}')
-  total = len(CASES) + len(NAME_CASES) + len(TEXT_CASES) + len(TOML_CASES) + 4  # + the naming skip, stub, diff and AST checks
+  total = len(CASES) + len(NAME_CASES) + len(TEXT_CASES) + len(TOML_CASES) + 6  # + the naming skip, skip list, eager, stub, diff and AST checks
   print(f'{total - failures} passed, {failures} failed')
   return 1 if failures else 0
 

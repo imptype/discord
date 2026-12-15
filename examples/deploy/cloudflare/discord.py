@@ -3,19 +3,18 @@
 discord.py - stripped down version of our library, for Python 3.14.
 """
 
+import os
 import sys
+import json
+import asyncio
 import logging
-
-lazy import os
-lazy import json
-lazy import asyncio
-lazy import argparse
-lazy import importlib
-lazy from http import HTTPStatus
-lazy from datetime import datetime, UTC
-lazy from functools import reduce
-lazy from contextlib import asynccontextmanager
-lazy from crypto import ed25519_verify
+import argparse
+import importlib
+from http import HTTPStatus
+from datetime import datetime, UTC
+from functools import reduce
+from contextlib import asynccontextmanager
+from crypto import ed25519_verify
 
 DISCORD_EPOCH = 1420070400000
 EPHEMERAL = 1 << 6
