@@ -7,9 +7,9 @@ lazy import sys
 lazy import time
 lazy import random
 lazy import asyncio
+lazy from typing import cast
 lazy from ..deps import orjson
 lazy from ..deps import aiohttp
-lazy from typing import cast
 
 log = logging.getLogger(__name__)
 
