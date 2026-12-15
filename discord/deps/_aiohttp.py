@@ -3,13 +3,13 @@
 aiohttp.py - A small built-in version of aiohttp when the package is not found.
 """
 
+import sys
 from enum import IntEnum
 from contextlib import asynccontextmanager
 from ..abc import __title__
 
 lazy import os
 lazy import ssl
-lazy import sys
 lazy import base64
 lazy import asyncio
 lazy import hashlib
