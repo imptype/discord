@@ -2,6 +2,23 @@ from enum import IntEnum
 from typing import Any
 from contextlib import AbstractAsyncContextManager
 
+DEFAULT_TIMEOUT: int
+CONNECT_TIMEOUT: int
+CLOSE_TIMEOUT: int
+KEEPALIVE_TIMEOUT: int
+MAX_CONNECTIONS: int
+MAX_MESSAGE_SIZE: Any
+INLINE_LIMIT: int
+USER_AGENT: Any
+IDEMPOTENT_METHODS: Any
+BODY_METHODS: Any
+PATH_SAFE: str
+WS_GUID: bytes
+WS_NO_STATUS: int
+WS_CLOSED_ABNORMALLY: int
+WS_MESSAGE_TOO_BIG: int
+SSL_CONTEXT: Any
+
 def get_ssl_context() -> Any: ...
 
 class WSMsgType(IntEnum):

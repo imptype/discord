@@ -57,6 +57,7 @@ IGNORED = {  # never stubbed
   '__repr__', '__str__', '__hash__', '__eq__', '__ne__', '__del__', '__post_init__',
   'lazy_filter'  # the root __init__.py is never filtered, so this one needs listing
 }
+EXPORTED_DUNDERS = {'__title__', '__version__', '__url__'}  # dunders that other modules re-export, so they need a stub
 DOCUMENT_ALSO = set()  # names (classes, functions) that are not exported by the root but should still get docstrings
 MIXIN_SUFFIX = 'Mixin'  # classes with this name ending are documented when an exported class (indirectly) inherits them
 KEPT_DECORATORS = {'property', 'staticmethod', 'classmethod', 'abstractmethod', 'overload'}
@@ -170,9 +171,9 @@ def collect(body, reexports, lines = ()):
       case ast.Assign():
         for target in node.targets:
           for name in target_names(target):
-            if is_public(name) and not is_dunder(name):
+            if is_public(name) and (not is_dunder(name) or name in EXPORTED_DUNDERS):
               add(Member('variable', name, [node], unpacked = isinstance(target, (ast.Tuple, ast.List))))
-      case ast.AnnAssign(target = ast.Name(id = name)) if is_public(name) and not is_dunder(name):
+      case ast.AnnAssign(target = ast.Name(id = name)) if is_public(name) and (not is_dunder(name) or name in EXPORTED_DUNDERS):
         add(Member('variable', name, [node]))
       case ast.ImportFrom(level = level) if reexports and level:
         for alias in node.names:
@@ -306,6 +307,8 @@ def imported_by(modules, module):
   for target, original in module.imports.values():
     if result := resolve(modules, target, original):
       found.add(result)
+    elif (submodule := f'{target}.{original}'.strip('.')) in modules:  # from . import _nacl as nacl
+      found |= {(submodule, name) for name in modules[submodule].definitions}
   for target in module.stars:
     source = modules.get(target)
     if source is None:
