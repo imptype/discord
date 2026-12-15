@@ -9,6 +9,7 @@ lazy import random
 lazy import asyncio
 lazy from ..deps import orjson
 lazy from ..deps import aiohttp
+lazy from typing import cast
 
 log = logging.getLogger(__name__)
 
@@ -56,14 +57,13 @@ def format_debug(payload, redact = None):
   return f'{text} {data}'
 
 class Connection:
-  ws: aiohttp.ClientWebSocketResponse
-
   def __init__(self, http, token, intents, on_event):
     self.http = http
     self.token = token
     self.masked_token = f'REDACTED_TOKEN_{len(token)}_CHARS'
     self.intents = intents
     self.on_event = on_event
+    self.ws = cast(aiohttp.ClientWebSocketResponse, None) # set by session()
     self.sequence = None
     self.session_id = None
     self.resume_url = None
