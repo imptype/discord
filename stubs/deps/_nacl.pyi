@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from typing import Any
 
 P: Any
@@ -26,5 +25,8 @@ class VerifyKey:
 
   def verify(self, message, signature) -> Any: ...
 
-signing: SimpleNamespace
-exceptions: SimpleNamespace
+class signing:
+  VerifyKey = VerifyKey
+
+class exceptions:
+  BadSignatureError = BadSignatureError

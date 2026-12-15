@@ -24,6 +24,10 @@ Context managers:
   (never "async def", which would make type checkers see a coroutine). X comes from the source annotation
   (AsyncIterator[X], Iterator[X], AsyncGenerator[X, ...]), or is a "# TODO" Any placeholder you fill in by hand.
 
+Namespaces:
+  `signing = SimpleNamespace(VerifyKey = VerifyKey)` is stubbed as a class (`class signing: VerifyKey = VerifyKey`),
+  because a SimpleNamespace instance can't be used inside a type annotation (nacl.signing.VerifyKey).
+
 TYPE_CHECKING:
   Only the `if TYPE_CHECKING:` branch is read, never its `else:`. So a mixin can inherit the real base for type
   checkers only (`if TYPE_CHECKING: from .x import Base` / `else: Base = object`), and the stub gets the real base
@@ -150,6 +154,28 @@ def reexport(level, module, alias):
     return f'{line} as {name}', None  # "as" with the same name is what makes a stub re-export it
   return f'{line} as _{alias.name}', f'{name} = _{alias.name}'  # a renamed re-export has no direct form
 
+def is_namespace(node):
+  """x = SimpleNamespace(a = A, b = B), keyword arguments only"""
+  match node:
+    case ast.Assign(
+      targets = [ast.Name()],
+      value = ast.Call(func = ast.Name(id = 'SimpleNamespace') | ast.Attribute(attr = 'SimpleNamespace'), args = [], keywords = keywords)
+    ) if keywords and all(keyword.arg for keyword in keywords):
+      return True
+  return False
+
+def namespace_class(node):
+  """The same namespace as a class, so x.a works as a type: class x: a = A"""
+  name = node.targets[0].id
+  cls = ast.ClassDef(name = name, bases = [], keywords = [], body = [], decorator_list = [], type_params = [])
+  ast.copy_location(cls, node)
+  members = {}
+  for keyword in node.value.keywords:
+    inner = ast.Assign(targets = [ast.Name(id = keyword.arg, ctx = ast.Store())], value = keyword.value)
+    ast.copy_location(inner, node)
+    members[keyword.arg] = Member('variable', keyword.arg, [inner])
+  return Member('class', name, [cls], members)
+
 def collect(body, reexports, lines = ()):
   members = {}
 
@@ -168,6 +194,8 @@ def collect(body, reexports, lines = ()):
         add(Member('class', node.name, [node], collect_class(node)))
       case ast.TypeAlias(name = ast.Name(id = name)) if is_public(name):
         add(Member('variable', name, [node]))
+      case ast.Assign() if is_namespace(node) and is_public(node.targets[0].id):
+        add(namespace_class(node))
       case ast.Assign():
         for target in node.targets:
           for name in target_names(target):
@@ -695,7 +723,7 @@ def bound_names(tree):
   return names
 
 def render(members, source_tree, old_text):
-  """returns (stub text, names that need an import by hand)"""
+  """returns (stub text, names that need an import by hand, third party modules the stub imports)"""
   old_tree, old_lines = None, []
   if old_text is not None:
     try:
@@ -730,7 +758,8 @@ def render(members, source_tree, old_text):
       unresolved.append(name)
   imports = sorted(lines, key = lambda line: (line.startswith('from .'), line.startswith('from '), len(line), line))
   out = [*imports, '', *body] if imports and body else [*imports, *body]
-  return fix_imports('\n'.join(out) + '\n'), unresolved
+  third_party = sorted({line.split()[1].split('.')[0] for line in lines if not line.startswith('from .')} - set(sys.stdlib_module_names))
+  return fix_imports('\n'.join(out) + '\n'), unresolved, third_party
 
 # ----- main
 
@@ -785,9 +814,10 @@ def main():
       continue
     stub_path = STUBS_DIR / path.relative_to(PACKAGE).with_suffix('.pyi')
     old_text = stub_path.read_text(encoding = 'utf-8') if stub_path.exists() else None
-    text, unresolved = render(members, trees[path], old_text)
+    text, unresolved, third_party = render(members, trees[path], old_text)
     wanted[stub_path] = text
     notes += [f'{rel(stub_path)}: needs an import for {n!r} but the source has none, add one by hand' for n in unresolved]
+    notes += [f'{rel(stub_path)}: imports third party {n!r}, which fails type checking when it is not installed, use ..deps instead' for n in third_party]
 
   changes = []  # (stub path, old text or None, new text or None for delete)
   for stub_path, text in wanted.items():

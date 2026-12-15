@@ -1,6 +1,6 @@
 from typing import Any
-from nacl.signing import VerifyKey
 from ..core import AppBase
+from ..deps import nacl
 
 class App(AppBase):
   """
@@ -11,7 +11,7 @@ class App(AppBase):
     pending_interactions: TODO
   """
 
-  verify_key: VerifyKey
+  verify_key: nacl.signing.VerifyKey
   pending_interactions: Any # TODO
 
   def __init__(self, public_key = ..., token = ..., application_id = ..., reload = ..., ipc = ...) -> None: # TODO
