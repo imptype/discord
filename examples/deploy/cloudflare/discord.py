@@ -94,7 +94,7 @@ class App:
   async def sync(self):
     if not self.token or not self.application_id:
       raise ValueError('token and application_id are required to sync commands')
-    import aiohttp # ty: ignore[import-not-found]
+    import aiohttp # ty: ignore[import-not-found, unused-ignore-comment]
     headers = {'Authorization': f'Bot {self.token}', 'Content-Type': 'application/json', 'User-Agent': USER_AGENT}
     body = json.dumps([command.to_json() for command in self.registry.values()])
     async with aiohttp.ClientSession() as session:
