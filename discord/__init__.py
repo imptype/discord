@@ -19,7 +19,6 @@ from .core import (
   SubCommand, SyncWebhook, UserCommand, UserInteraction, UserOption, Webhook, command_namespace as command, enable_logs,
   modal
 )
-from .rest import HTTPClient, HTTPStatus, Route
 from .models import (
   Channel, Context, Guild, Member, Message, MessageFlags, PartialChannel, PartialGuild, PartialMember, PartialMessage,
   PartialUser, User
@@ -27,4 +26,5 @@ from .models import (
 
 lazy from .ipc import Redis, RedisBroker, SyncRedis
 lazy from .asgi import App
+lazy from .rest import HTTPClient, HTTPStatus, Route
 lazy from .gateway import Bot, Intents, event

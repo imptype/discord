@@ -1,12 +1,12 @@
 import logging
 from ..core import AppBase
-from ..rest import HTTPStatus
 from ..models.params import Payload
 from .server import serve
 from .handler import handler
 
 lazy import asyncio
 lazy from ..deps import nacl, orjson
+lazy from ..rest import HTTPStatus
 
 log = logging.getLogger(__name__)
 

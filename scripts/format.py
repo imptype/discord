@@ -73,7 +73,7 @@ lazy from itertools import accumulate
 
 INDENT = 2
 LINE_WIDTH = 120
-LAZY_LOCAL = {'deps', 'asgi', 'gateway', 'ipc', 'redis'}  # the only local modules imported lazily
+LAZY_LOCAL = {'deps', 'asgi', 'gateway', 'ipc', 'redis', 'rest'}  # the only local modules imported lazily
 NAMING_IGNORE = '# naming: ignore'
 NAMING_SKIP = {'cloudflare.py'}  # file names or folders skipped by the naming check (cf workers require a "Default" variable)
 LAZY_SKIP = {'examples/deploy/cloudflare/'}  # file names or folders whose imports are never lazy (cf workers may run a Python without "lazy")
