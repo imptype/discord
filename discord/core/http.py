@@ -5,6 +5,7 @@ from .enums import HTTPStatus
 from .ratelimit import Ratelimiter, SYNC_RATELIMITER
 
 lazy import time
+lazy import errno
 lazy import asyncio
 lazy import urllib.error
 lazy import urllib.parse
@@ -26,7 +27,6 @@ RETRY_STATUS = {
   HTTPStatus.GATEWAY_TIMEOUT_504,
   HTTPStatus.CLOUDFLARE_TIMEOUT_524
 }
-RESET_ERRNOS = {54, 10054} # unix vs windows connection reset by peer
 
 class Response:
   def __init__(self, status, headers, content):
@@ -122,7 +122,7 @@ class HTTPClient(API):
       # 3.2. If OSError, raise, unless it's a 'connection reset by peer' then retry until retries exceeded
       except OSError as error:
         delay = 1 + tries * 2
-        if is_last_try or error.errno not in RESET_ERRNOS:
+        if is_last_try or error.errno != errno.ECONNRESET:
           raise
         log.info(f'Connection reset (attempt {tries + 1}/{MAX_RETRIES}, retry in {delay:.1f}s) {route.method} {url}')
 
