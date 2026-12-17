@@ -115,11 +115,9 @@ class FollowupWebhook(BaseWebhook):
     if wait:
       return self.app.model.message(data)
 
-class SyncWebhook:
+class SyncWebhook(BaseWebhook):
   def __init__(self, webhook_id, token = None):
-    self.webhook = PartialWebhook(webhook_id, token, http = HTTPClient(use_sync = True))
-    self.id = self.webhook.id
-    self.token = token
+    super().__init__(webhook_id, token, http = HTTPClient(use_sync = True))
 
   send = wrap_sync(PartialWebhook.send)
   fetch = wrap_sync(PartialWebhook.fetch)
