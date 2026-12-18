@@ -1,9 +1,9 @@
 from typing import Any
-from ..abc import PartialModel
 from .enums import MessageFlags
 from .member import Member
+from .messageable import ModelMessageable
 
-class PartialMessage(PartialModel):
+class PartialMessage(ModelMessageable):
   """
   TODO
 

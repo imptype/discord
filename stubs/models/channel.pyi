@@ -1,7 +1,7 @@
 from typing import Any
-from ..abc import PartialModel
+from .messageable import ModelMessageable
 
-class PartialChannel(PartialModel):
+class PartialChannel(ModelMessageable):
   """
   TODO
 
@@ -24,24 +24,6 @@ class PartialChannel(PartialModel):
   async def fetch(self) -> Any: # TODO
     """
     TODO
-
-    Returns:
-      TODO
-    """
-
-  async def send(self, content = ..., *, embed = ..., embeds = ..., file = ..., files = ..., view = ..., components = ..., flags = ...) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      content: TODO
-      embed: TODO
-      embeds: TODO
-      file: TODO
-      files: TODO
-      view: TODO
-      components: TODO
-      flags: TODO
 
     Returns:
       TODO

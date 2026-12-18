@@ -1,13 +1,13 @@
 from typing import Any
+from .messageable import Messageable
 
 def parse_arguments(parameters, text, name) -> Any: ...
 
-class Context:
+class Context(Messageable):
   """
   TODO
 
   Attributes:
-    app: TODO
     message: TODO
     arguments: TODO
     author: TODO
@@ -15,7 +15,6 @@ class Context:
     guild: TODO
   """
 
-  app: Any # TODO
   message: Any # TODO
   arguments: Any # TODO
   author: Any # TODO
@@ -30,22 +29,4 @@ class Context:
       app: TODO
       message: TODO
       arguments: TODO
-    """
-
-  async def send(self, content = ..., *, embed = ..., embeds = ..., file = ..., files = ..., view = ..., components = ..., flags = ...) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      content: TODO
-      embed: TODO
-      embeds: TODO
-      file: TODO
-      files: TODO
-      view: TODO
-      components: TODO
-      flags: TODO
-
-    Returns:
-      TODO
     """

@@ -157,7 +157,7 @@ class FollowupWebhook(BaseWebhook):
       TODO
     """
 
-class SyncWebhook:
+class SyncWebhook(BaseWebhook):
   """
   TODO
 
@@ -169,9 +169,6 @@ class SyncWebhook:
     fetch_message: TODO
     edit_message: TODO
     delete_message: TODO
-    webhook: TODO
-    id: TODO
-    token: TODO
   """
 
   send: Any # TODO
@@ -181,9 +178,6 @@ class SyncWebhook:
   fetch_message: Any # TODO
   edit_message: Any # TODO
   delete_message: Any # TODO
-  webhook: PartialWebhook
-  id: Any # TODO
-  token: Any # TODO
 
   def __init__(self, webhook_id, token = ...) -> None: # TODO
     """

@@ -1,4 +1,5 @@
 from typing import Any
+from .mixin import AppMixin
 
 def snowflake_time(id) -> Any: # TODO
   """
@@ -31,15 +32,10 @@ class Snowflake:
       id: TODO
     """
 
-class PartialModel(Snowflake):
+class PartialModel(AppMixin, Snowflake):
   """
   TODO
-
-  Attributes:
-    app: TODO
   """
-
-  app: Any # TODO
 
   def __init__(self, app, id) -> None: # TODO
     """

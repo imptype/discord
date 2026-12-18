@@ -1,7 +1,7 @@
 from typing import Any
-from ..abc import PartialModel
+from .messageable import ModelMessageable
 
-class PartialUser(PartialModel):
+class PartialUser(ModelMessageable):
   """
   TODO
   """
