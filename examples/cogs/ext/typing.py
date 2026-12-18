@@ -7,8 +7,8 @@ class TypingCog(discord.Cog):
     self.bot = bot
 
   @discord.command
-  async def dotyping(self, context): # types for about 10 seconds
-    await context.channel.typing()
+  async def dotyping(self, context):
+    await context.typing() # sends an "is typing..." animation for 10 seconds
 
   @discord.command
   async def longtyping(self, context): # continuously types in the with block, can stack
@@ -24,8 +24,8 @@ class TypingCog(discord.Cog):
 
   @discord.command
   async def dmtyping(self, context):
-    async with context.author.typing():
-      await asyncio.sleep(3) # show the is typing... animation in DMs when processing a long task before sending the message
+    async with context.author.typing(): # send the animation in DMs before sending a message
+      await asyncio.sleep(3) # simulates processing a long task
       await context.author.send('hi')
 
 async def setup(bot):
