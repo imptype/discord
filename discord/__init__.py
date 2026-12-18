@@ -12,12 +12,11 @@ from .ext import (
 )
 from .core import (
   AttachmentOption, AutocompleteInteraction, AutocompleteResponse, BooleanOption, ChannelOption, Choice,
-  CommandInteraction, CommandResponse, CommandType, ComponentInteraction, ComponentResponse, FollowupWebhook,
-  IntegerOption, Interaction, InteractionCommand, InteractionResponse, InteractionType, MentionableOption,
-  MessageCommand, MessageInteraction, Modal, ModalInteraction, ModalResponse, ModalResult, NumberOption, Option,
-  OptionType, PartialWebhook, PrefixCommand, ResponseType, RoleOption, SlashCommand, SlashInteraction, StringOption,
-  SubCommand, SyncWebhook, UserCommand, UserInteraction, UserOption, Webhook, command_namespace as command, enable_logs,
-  modal
+  CommandInteraction, CommandResponse, CommandType, ComponentInteraction, ComponentResponse, IntegerOption, Interaction,
+  InteractionCommand, InteractionResponse, InteractionType, MentionableOption, MessageCommand, MessageInteraction,
+  Modal, ModalInteraction, ModalResponse, ModalResult, NumberOption, Option, OptionType, PrefixCommand, ResponseType,
+  RoleOption, SlashCommand, SlashInteraction, StringOption, SubCommand, UserCommand, UserInteraction, UserOption,
+  command_namespace as command, enable_logs, modal
 )
 from .models import (
   Channel, Context, Guild, Member, Message, MessageFlags, PartialChannel, PartialGuild, PartialMember, PartialMessage,
@@ -26,5 +25,5 @@ from .models import (
 
 lazy from .ipc import Redis, RedisBroker, SyncRedis
 lazy from .asgi import App
-lazy from .rest import HTTPClient, HTTPStatus, Route
+lazy from .rest import FollowupWebhook, HTTPClient, HTTPStatus, PartialWebhook, Route, SyncWebhook, Webhook
 lazy from .gateway import Bot, Intents, event

@@ -2,9 +2,9 @@ from ..models import (
   Channel, Context, Guild, Member, Message, PartialChannel, PartialGuild,
   PartialMember, PartialMessage, PartialUser, User
 )
-from .webhook import FollowupWebhook, PartialWebhook, Webhook
 
 lazy from functools import partial
+lazy from ..rest import FollowupWebhook, PartialWebhook, Webhook
 
 class ModelHTTP:
   def __init__(self, app, model):

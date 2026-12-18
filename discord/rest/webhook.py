@@ -1,7 +1,6 @@
 from ..abc import PartialModel, wrap_sync, MISSING
 from ..models import Message, edit_params, send_params, RESPONSE_MESSAGE_FLAGS
-
-lazy from ..rest import HTTPClient
+from .http import HTTPClient
 
 class BaseWebhook(PartialModel):
   def __init__(self, webhook_id, token = None, app = None, http = None):

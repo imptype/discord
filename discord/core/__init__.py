@@ -11,7 +11,6 @@ from .command import (
   SlashCommand, SlashNode, SubCommand, UserCommand, command_namespace
 )
 from .factory import ModelFactory
-from .webhook import FollowupWebhook, PartialWebhook, SyncWebhook, Webhook
 from .response import (
   AutocompleteResponse, CommandResponse, ComponentResponse, InteractionResponse, MessageMixin, ModalMixin,
   ModalResponse, UpdateMixin
