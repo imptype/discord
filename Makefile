@@ -114,7 +114,7 @@ release-check:
 
 release-patch release-minor release-major: release-check
 	@new=$$(uv version --bump $(@:release-%=%) --dry-run --short)
-	printf 'Release v%s? [y/n] ' "$$new"; read -r answer
+	printf "Release v$$new? [y/n] "; read -r answer
 	[ "$$answer" = y ] || { echo 'Cancelled.'; exit 0; }
 
 	set -x
