@@ -11,7 +11,7 @@ class LoopMixin:
     super().__init__(**kwargs)
     self.loop = cast(asyncio.AbstractEventLoop, None) # set by startup_lifespans
 
-class AppMixin: # used in the models/ folder
+class AppMixin: # used for model classes
   def __init__(self, app, **kwargs):
     super().__init__(**kwargs)
     self.app = app
