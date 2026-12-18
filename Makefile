@@ -133,3 +133,6 @@ release-patch release-minor release-major: release-check
 	trap 'echo "Pushed, now run: gh release create v$$new --generate-notes --target $$commit"' EXIT
 	gh release create "v$$new" --generate-notes --target "$$commit"
 	trap - EXIT
+
+	{ set +x; } 2>/dev/null
+	printf "\n🎉 Released v$$new!\n"
