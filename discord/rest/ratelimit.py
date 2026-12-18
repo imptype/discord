@@ -48,7 +48,7 @@ Brokers (see ext/broker.py):
 
 IPC (see ipc/ folder):
 - You can pass an ipc param in App like this App(ipc = discord.Redis(etc)) to synchronize ratelimit
-  state across processes. This is helpful in cases like ctx.send() queues in serverless functions.
+  state across processes. This is helpful in cases like context.send() queues in serverless functions.
 - For Sync, IPC has to be started outside with ipc.start() and ipc.stop(), or via a "with:" block.
 - Async pending requests that are suspended on bucket acquire will batch acquire on IPC in one roundtrip.
 - Disclaimer: The IPC related files and entry points were AI-assisted.
