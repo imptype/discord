@@ -39,6 +39,7 @@ class LogSettings:
 
   @classmethod
   def enable(cls, level = logging.DEBUG, json_indent = None, truncate_after = None):
+    log.warning(f'Logging is enabled: level = {logging.getLevelName(level)}, indent = {json_indent}, truncate = {truncate_after}')
     cls.JSON_INDENT = json_indent
     cls.TRUNCATE_AFTER = truncate_after
     log.setLevel(level)
