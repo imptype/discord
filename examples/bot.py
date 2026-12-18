@@ -33,6 +33,7 @@ async def lifespan():
 
     # extensions (in order of complexity)
     # 'cogs.ext.color',     # example of using custom discord.Color()
+    # 'cogs.ext.typing',    # example of "bot is typing..." syntax
     # 'cogs.ext.cog',       # example of loading cogs as cog (not as extension)
     # 'cogs.ext.scheduler', # example of scheduling (asyncio task)
     # 'cogs.ext.task',      # example of task (custom repeat tasks)

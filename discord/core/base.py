@@ -1,6 +1,6 @@
 import logging
 from ..abc import __title__, __version__
-from ..ext import BrokerMixin, CogMixin, CustomRatelimitMixin, Lifespan, LifespanMixin, SchedulerMixin, SignalMixin, TaskMixin
+from ..ext import BrokerMixin, CogMixin, CustomRatelimitMixin, Lifespan, LifespanMixin, SchedulerMixin, SignalMixin, TaskMixin, TypingMixin
 from .command import CommandMixin
 from .factory import ModelFactory
 from .component import ComponentMixin
@@ -10,11 +10,12 @@ lazy from ..rest import HTTPClient
 
 log = logging.getLogger(__name__)
 
-class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
+class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, TypingMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
   def __init__(self, token = None, application_id = None, reload = False, ipc = None):
     log.info(f'using {__title__} v{__version__}')
     super().__init__(http = HTTPClient(token, application_id), reload = reload, ipc = ipc)
     self.lifespan_handlers[Lifespan(self.task_lifespan)] = None
+    self.lifespan_handlers[Lifespan(self.typing_lifespan)] = None
     self.model = ModelFactory(self)
 
   def set_loop(self, loop = None):
