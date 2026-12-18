@@ -1,14 +1,15 @@
-from ..abc import PartialModel, MISSING
+from ..abc import MISSING
 from .user import User
 from .enums import MessageFlags
 from .guild import PartialGuild
 from .member import Member
 from .params import edit_params
 from .channel import PartialChannel
+from .messageable import ModelMessageable
 
 lazy from datetime import datetime
 
-class PartialMessage(PartialModel):
+class PartialMessage(ModelMessageable):
   def __init__(self, app, message_id, channel):
     super().__init__(app, message_id)
     self.channel = channel
@@ -21,6 +22,9 @@ class PartialMessage(PartialModel):
       files = files, view = view, components = components, flags = flags)
     data = await self.app.http.edit_message(self.channel.id, self.id, body)
     return self.app.model.message(data, channel = self.channel, guild = self.channel.guild)
+
+  async def _get_channel(self):
+    return self.channel
 
 class Message(PartialMessage): # app can be done for partial webhook messages
   def __init__(self, app, payload, *, channel = None, guild = None):

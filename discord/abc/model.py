@@ -1,3 +1,5 @@
+from .mixin import AppMixin
+
 lazy from datetime import datetime, UTC
 
 DISCORD_EPOCH = 1420070400000
@@ -10,10 +12,9 @@ class Snowflake:
     self.id = int(id)
     self.created_at = snowflake_time(self.id)
 
-class PartialModel(Snowflake):
+class PartialModel(AppMixin, Snowflake):
   def __init__(self, app, id):
-    super().__init__(id)
-    self.app = app
+    super().__init__(app, id = id)
 
   async def fetch(self):
     pass

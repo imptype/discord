@@ -2,6 +2,8 @@
 context.py - a custom object for gateway commands, to access things quickly.
 """
 
+from .messageable import Messageable
+
 def parse_arguments(parameters, text, name):
   args = []
   kwargs = {}
@@ -25,17 +27,14 @@ def parse_arguments(parameters, text, name):
         text = ''
   return args, kwargs
 
-class Context:
+class Context(Messageable):
   def __init__(self, app, message, arguments = ''):
-    self.app = app
+    super().__init__(app)
     self.message = message
     self.arguments = arguments
     self.author = message.author
     self.channel = message.channel
     self.guild = message.guild
 
-  async def send(self, content = None, *, embed = None, embeds = None, file = None, files = None, view = None, components = None, flags = None):
-    return await self.channel.send(
-      content, embed = embed, embeds = embeds, file = file, files = files,
-      view = view, components = components, flags = flags
-    )
+  async def _get_channel(self):
+    return self.channel

@@ -1,7 +1,6 @@
-from ..abc import PartialModel
-from .params import send_params
+from .messageable import ModelMessageable
 
-class PartialChannel(PartialModel):
+class PartialChannel(ModelMessageable):
   def __init__(self, app, channel_id, guild = None):
     super().__init__(app, channel_id)
     self.guild = guild
@@ -9,11 +8,8 @@ class PartialChannel(PartialModel):
   async def fetch(self):
     return await self.app.model.http.channel(self.id, self.guild)
 
-  async def send(self, content = None, *, embed = None, embeds = None, file = None, files = None, view = None, components = None, flags = None):
-    body = send_params(content, app = self.app, embed = embed, embeds = embeds, file = file,
-      files = files, view = view, components = components, flags = flags)
-    data = await self.app.http.create_message(self.id, body)
-    return self.app.model.message(data)
+  async def _get_channel(self):
+    return self
 
 class Channel(PartialChannel):
   def __init__(self, app, payload, guild = None):
