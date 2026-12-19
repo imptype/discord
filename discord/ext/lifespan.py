@@ -10,11 +10,6 @@ class Lifespan(BaseHandler): # recognized by Cog
       raise ValueError(f'a lifespan must be an async generator function (it needs a single yield): {callback!r}')
     super().__init__(callback, name)
 
-def lifespan(callback = None, *, name = None): # @discord.lifespan syntax
-  def wrap(callback):
-    return Lifespan(callback, name)
-  return wrap(callback) if callback else wrap
-
 class LifespanMixin(RegistrarMixin, LoopMixin):
   def __init__(self, *, http, ipc = None, **kwargs):
     super().__init__(**kwargs)
@@ -87,3 +82,8 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
     self.lifespan_handlers = dict.fromkeys(self.lifespan_handlers)
     self.started_at = None
     await self.stack.aclose()
+
+def lifespan(callback = None, *, name = None): # @discord.lifespan syntax
+  def wrap(callback):
+    return Lifespan(callback, name)
+  return wrap(callback) if callback else wrap

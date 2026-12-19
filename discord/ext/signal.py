@@ -283,11 +283,6 @@ class SignalModule:
       return signal
     return wrap(callback) if callback else wrap
 
-def signal(callback = None, *, name = None, priority = None, timeout = DEFAULT_HANDLER_TIMEOUT, max_runs = None, once = False):
-  def wrap(callback):
-    return SignalHandler(callback, name, priority, timeout, max_runs, once)
-  return wrap(callback) if callback else wrap
-
 class SignalMixin(RegistrarMixin):
   def __init__(self, **kwargs):
     super().__init__(**kwargs)
@@ -320,3 +315,8 @@ class SignalMixin(RegistrarMixin):
       signal.app = None
       if not handlers:
         del self.signal_handlers[signal.name]
+
+def signal(callback = None, *, name = None, priority = None, timeout = DEFAULT_HANDLER_TIMEOUT, max_runs = None, once = False):
+  def wrap(callback):
+    return SignalHandler(callback, name, priority, timeout, max_runs, once)
+  return wrap(callback) if callback else wrap

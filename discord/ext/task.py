@@ -77,11 +77,6 @@ class Task(Handler):
       future.set_result(None)
     return future
 
-def task(callback = None, *, name = None, seconds, autostart = True, eager_start = True):
-  def wrap(callback):
-    return Task(callback, name, seconds = seconds, autostart = autostart, eager_start = eager_start)
-  return wrap(callback) if callback else wrap
-
 class TaskMixin(RegistrarMixin):
   def __init__(self, **kwargs):
     super().__init__(**kwargs)
@@ -130,3 +125,8 @@ class TaskMixin(RegistrarMixin):
       handler.stop()
     if runners: # wait for cancels to finish
       await asyncio.gather(*runners, return_exceptions = True)
+
+def task(callback = None, *, name = None, seconds, autostart = True, eager_start = True):
+  def wrap(callback):
+    return Task(callback, name, seconds = seconds, autostart = autostart, eager_start = eager_start)
+  return wrap(callback) if callback else wrap
