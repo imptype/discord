@@ -63,14 +63,14 @@ tunnel:
 	$(call serve, devtunnel host -p $(PORT) --allow-anonymous)
 
 format:
-	@uv run python scripts/format.py
+	@python scripts/format.py
 
 stubs:
-	@uv run python scripts/stubs.py
-	@uv run python scripts/format.py
+	@python scripts/stubs.py
+	@python scripts/format.py
 
 dump:
-	@uv run python scripts/dump.py
+	@python scripts/dump.py
 
 # Test Example Commands:
 LIVE_TESTS_COUNT = $(words $(wildcard tests/live/test_*.py))
@@ -123,7 +123,7 @@ release-patch release-minor release-major: release-check
 	trap 'exit 1' INT
 
 	uv version --bump $(@:release-%=%)
-	uv run python scripts/format.py
+	python scripts/format.py
 	$(call check, ! git status --porcelain -- ':!pyproject.toml' ':!uv.lock' | grep ., Unexpected files were changed.)
 
 	git commit -m "Bump version to $$new" pyproject.toml uv.lock
