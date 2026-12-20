@@ -41,4 +41,4 @@ In other words, AI can solve problems but it can't design or decorate the soluti
 [`scripts/`]: scripts/
 [`docs/`]: docs/
 [`format.py`]: scripts/format.py
-[`ratelimit.py`]: discord/core/ratelimit.py
+[`ratelimit.py`]: discord/rest/ratelimit.py
