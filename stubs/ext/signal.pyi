@@ -159,22 +159,6 @@ class SignalModule:
 
   def __call__(self, callback = ..., *, name = ..., priority = ..., timeout = ..., max_runs = ..., once = ...) -> Any: ...
 
-def signal(callback = ..., *, name = ..., priority = ..., timeout = ..., max_runs = ..., once = ...) -> Any: # TODO
-  """
-  TODO
-
-  Args:
-    callback: TODO
-    name: TODO
-    priority: TODO
-    timeout: TODO
-    max_runs: TODO
-    once: TODO
-
-  Returns:
-    TODO
-  """
-
 class SignalMixin(RegistrarMixin):
   """
   TODO
@@ -212,3 +196,19 @@ class SignalMixin(RegistrarMixin):
     Returns:
       TODO
     """
+
+def signal(callback = ..., *, name = ..., priority = ..., timeout = ..., max_runs = ..., once = ...) -> Any: # TODO
+  """
+  TODO
+
+  Args:
+    callback: TODO
+    name: TODO
+    priority: TODO
+    timeout: TODO
+    max_runs: TODO
+    once: TODO
+
+  Returns:
+    TODO
+  """

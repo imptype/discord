@@ -32,10 +32,6 @@ from .command import CommandNamespace as CommandNamespace
 from .command import command_namespace as command_namespace
 from .command import InteractionCommand as InteractionCommand
 from .factory import ModelFactory as ModelFactory
-from .webhook import Webhook as Webhook
-from .webhook import SyncWebhook as SyncWebhook
-from .webhook import PartialWebhook as PartialWebhook
-from .webhook import FollowupWebhook as FollowupWebhook
 from .response import ModalMixin as ModalMixin
 from .response import UpdateMixin as UpdateMixin
 from .response import MessageMixin as MessageMixin

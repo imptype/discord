@@ -1,8 +1,9 @@
 from typing import Any
+from ..ext import RouteMixin
 from ..core import AppBase
 from ..deps import nacl
 
-class App(AppBase):
+class App(AppBase, RouteMixin):
   """
   TODO
 
@@ -44,31 +45,6 @@ class App(AppBase):
     Args:
       host: TODO
       port: TODO
-
-    Returns:
-      TODO
-    """
-
-  async def run_lifespan(self, receive, send) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      receive: TODO
-      send: TODO
-
-    Returns:
-      TODO
-    """
-
-  async def respond(self, send, status, obj = ...) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      send: TODO
-      status: TODO
-      obj: TODO
 
     Returns:
       TODO

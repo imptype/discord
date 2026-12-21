@@ -19,18 +19,6 @@ class Lifespan(BaseHandler):
       name: TODO
     """
 
-def lifespan(callback = ..., *, name = ...) -> Any: # TODO
-  """
-  TODO
-
-  Args:
-    callback: TODO
-    name: TODO
-
-  Returns:
-    TODO
-  """
-
 class LifespanMixin(RegistrarMixin, LoopMixin):
   """
   TODO
@@ -117,7 +105,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
       TODO
     """
 
-  async def startup_lifespans(self) -> Any:
+  async def __aenter__(self) -> Any: # TODO
     """
     TODO
 
@@ -125,10 +113,25 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
       TODO
     """
 
-  async def shutdown_lifespans(self) -> Any:
+  async def __aexit__(self, *exc_info) -> Any: # TODO
     """
     TODO
+
+    Args:
+      *exc_info: TODO
 
     Returns:
       TODO
     """
+
+def lifespan(callback = ..., *, name = ...) -> Any: # TODO
+  """
+  TODO
+
+  Args:
+    callback: TODO
+    name: TODO
+
+  Returns:
+    TODO
+  """

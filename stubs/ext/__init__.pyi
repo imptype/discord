@@ -5,6 +5,17 @@ from .task import task as task
 from .task import TaskMixin as TaskMixin
 from .color import color as color
 from .color import colour as colour
+from .route import get as get
+from .route import put as put
+from .route import head as head
+from .route import post as post
+from .route import patch as patch
+from .route import Route as Route
+from .route import route as route
+from .route import delete as delete
+from .route import Router as Router
+from .route import options as options
+from .route import RouteMixin as RouteMixin
 from .broker import Broker as Broker
 from .broker import TwinBroker as TwinBroker
 from .broker import BrokerEvent as BrokerEvent

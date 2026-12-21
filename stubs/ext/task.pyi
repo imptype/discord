@@ -48,21 +48,6 @@ class Task(Handler):
       TODO
     """
 
-def task(callback = ..., *, name = ..., seconds, autostart = ..., eager_start = ...) -> Any: # TODO
-  """
-  TODO
-
-  Args:
-    callback: TODO
-    name: TODO
-    seconds: TODO
-    autostart: TODO
-    eager_start: TODO
-
-  Returns:
-    TODO
-  """
-
 class TaskMixin(RegistrarMixin):
   """
   TODO
@@ -121,3 +106,18 @@ class TaskMixin(RegistrarMixin):
     Returns:
       TODO
     """
+
+def task(callback = ..., *, name = ..., seconds, autostart = ..., eager_start = ...) -> Any: # TODO
+  """
+  TODO
+
+  Args:
+    callback: TODO
+    name: TODO
+    seconds: TODO
+    autostart: TODO
+    eager_start: TODO
+
+  Returns:
+    TODO
+  """

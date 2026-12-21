@@ -50,12 +50,21 @@ from .abc import Interactable as Interactable
 from .abc import PartialModel as PartialModel
 from .abc import snowflake_time as snowflake_time
 from .ext import Cog as Cog
+from .ext import get as get
+from .ext import put as put
+from .ext import head as head
+from .ext import post as post
 from .ext import Task as Task
 from .ext import task as task
 from .ext import color as color
+from .ext import patch as patch
+from .ext import route as route
 from .ext import Broker as Broker
 from .ext import colour as colour
+from .ext import delete as delete
+from .ext import Router as Router
 from .ext import signal as signal
+from .ext import options as options
 from .ext import Lifespan as Lifespan
 from .ext import lifespan as lifespan
 from .ext import schedule as schedule
@@ -76,7 +85,6 @@ from .core import Modal as Modal
 from .core import modal as modal
 from .core import Choice as Choice
 from .core import Option as Option
-from .core import Webhook as Webhook
 from .core import OptionType as OptionType
 from .core import RoleOption as RoleOption
 from .core import SubCommand as SubCommand
@@ -85,7 +93,6 @@ from .core import CommandType as CommandType
 from .core import enable_logs as enable_logs
 from .core import Interaction as Interaction
 from .core import ModalResult as ModalResult
-from .core import SyncWebhook as SyncWebhook
 from .core import UserCommand as UserCommand
 from .core import NumberOption as NumberOption
 from .core import ResponseType as ResponseType
@@ -97,9 +104,7 @@ from .core import IntegerOption as IntegerOption
 from .core import ModalResponse as ModalResponse
 from .core import PrefixCommand as PrefixCommand
 from .core import MessageCommand as MessageCommand
-from .core import PartialWebhook as PartialWebhook
 from .core import CommandResponse as CommandResponse
-from .core import FollowupWebhook as FollowupWebhook
 from .core import InteractionType as InteractionType
 from .core import UserInteraction as UserInteraction
 from .core import AttachmentOption as AttachmentOption
@@ -115,9 +120,13 @@ from .core import InteractionResponse as InteractionResponse
 from .core import AutocompleteResponse as AutocompleteResponse
 from .core import ComponentInteraction as ComponentInteraction
 from .core import AutocompleteInteraction as AutocompleteInteraction
-from .rest import Route as Route
+from .rest import Route as _Route
+from .rest import Webhook as Webhook
 from .rest import HTTPClient as HTTPClient
 from .rest import HTTPStatus as HTTPStatus
+from .rest import SyncWebhook as SyncWebhook
+from .rest import PartialWebhook as PartialWebhook
+from .rest import FollowupWebhook as FollowupWebhook
 from .models import User as User
 from .models import Guild as Guild
 from .models import Member as Member
@@ -135,3 +144,4 @@ from .gateway import event as event
 from .gateway import Intents as Intents
 
 command = _command_namespace
+APIRoute = _Route
