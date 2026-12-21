@@ -63,11 +63,11 @@ tunnel:
 	$(call serve, devtunnel host -p $(PORT) --allow-anonymous)
 
 format:
-	@python scripts/format.py
+	@uv run python scripts/format.py
 
 stubs:
 	@python scripts/stubs.py
-	@python scripts/format.py
+	@uv run python scripts/format.py
 
 dump:
 	@python scripts/dump.py
