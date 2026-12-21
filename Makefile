@@ -26,6 +26,10 @@
 #   make release-minor      - Release a x.Y.0 version, with y/n confirmation
 #   make release-major      - Release a X.0.0 version, with y/n confirmation
 
+# Emojis: ⚡🎉
+ZAP := \342\232\241 
+TADA := \360\237\216\211 
+
 # Ignore file/folders that have same name as target
 .PHONY: $(MAKECMDGOALS)
 
@@ -58,10 +62,56 @@ docs:
 	$(call serve, npm run dev --prefix docs)
 
 PORT ?= 8000
+TUNNEL ?=
 tunnel:
-	@echo "Connecting dev tunnel on port $(PORT)..."
-	$(call serve, devtunnel host -p $(PORT) --allow-anonymous)
+	@echo "Checking dev tunnel login..."
+	if ! devtunnel user show 2>&1 | grep -q 'Logged in as'; then
+		echo "Prompting a login to dev tunnels with GitHub..."
+		devtunnel user login -g
+	fi
 
+	trap 'exit 0' INT
+	if [ -z "$(TUNNEL)" ]; then
+		echo "Starting temporary dev tunnel on port $(PORT)..."
+		set -- -p $(PORT) --allow-anonymous
+
+	else
+		echo "Checking for dev tunnel $(TUNNEL)..."
+		if ! devtunnel show $(TUNNEL) >/dev/null 2>&1; then
+			echo "Creating dev tunnel $(TUNNEL)..."
+			devtunnel create $(TUNNEL)
+		fi
+
+		echo "Checking port $(PORT)..."
+		if ! devtunnel port show $(TUNNEL) -p $(PORT) >/dev/null 2>&1; then
+			echo "Adding port $(PORT)..."
+			devtunnel port create $(TUNNEL) -p $(PORT)
+		fi
+
+		trap 'echo "Setting tunnel $(TUNNEL) access to private..."
+			devtunnel access reset $(TUNNEL) >/dev/null' EXIT
+
+		echo "Setting tunnel $(TUNNEL) access to public..."
+		devtunnel access create $(TUNNEL) -a >/dev/null
+
+		echo "Starting dev tunnel $(TUNNEL) on port $(PORT)..."
+		set -- $(TUNNEL)
+	fi
+
+	devtunnel host "$$@" | while IFS= read -r line; do
+		printf '%s\n' "$$line"
+
+		if [ -z "$$url" ]; then
+			url=$$(printf '%s\n' "$$line" |
+				grep -o 'https://[^,[:space:]]*devtunnels\.ms[^,[:space:]]*' |
+				head -n 1) || true
+		fi
+
+		if printf '%s\n' "$$line" | grep -q 'Ready to accept'; then
+			printf '\n$(ZAP)Tunnel is ready at: %s\n' "$$url"
+		fi
+	done
+	
 format:
 	@uv run python scripts/format.py
 
@@ -135,4 +185,4 @@ release-patch release-minor release-major: release-check
 	trap - EXIT
 
 	{ set +x; } 2>/dev/null
-	printf "\n🎉 Released v$$new!\n"
+	printf "\n$(TADA)Released v$$new!\n"
