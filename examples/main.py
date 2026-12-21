@@ -13,9 +13,14 @@ async def lifespan():
   print('Uncomment to sync your interaction commands once:', app.registry)
   # print(result := await app.sync())
   # print(f'Synced {len(result)} commands!')
+
   await app.load_extensions(
-    'cogs.modal' # examples are the same as bot.py, remember gateway stuff won't work
+    # 'cogs.modal', # examples are the same as bot.py, remember gateway stuff won't work
+
+    # App only extensions:
+    # 'cogs.ext.route' # example of routing
   )
+
   yield
   print('This runs when the HTTP server stops.')
 

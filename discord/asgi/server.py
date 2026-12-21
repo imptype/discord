@@ -54,15 +54,14 @@ async def serve(app, host, port):
       writer.close()
 
   log.info('waiting for app startup')
-  await app.startup_lifespans()
-  log.info('app startup complete')
-  try:
-    server = await asyncio.start_server(callback, host, port)
-    address = f'{host}:{port}'
-    log.info(f'listening on {address}')
-    async with server:
-      await server.serve_forever()
-  finally:
-    log.info('shutting down')
-    await app.shutdown_lifespans()
-    log.info('app shutdown complete')
+  async with app:
+    log.info('app startup complete')
+    try:
+      server = await asyncio.start_server(callback, host, port)
+      address = f'{host}:{port}'
+      log.info(f'listening on {address}')
+      async with server:
+        await server.serve_forever()
+    finally:
+      log.info('shutting down')
+  log.info('app shutdown complete')

@@ -1,6 +1,7 @@
 from .cog import Cog, CogMixin
 from .task import Task, TaskMixin, task
 from .color import color, colour
+from .route import Route, RouteMixin, Router, delete, get, head, options, patch, post, put, route
 from .broker import (
   Broker, BrokerEvent, BrokerMixin, BurstBroker, DelayBroker, GroupBroker, SpreadBroker, TwinBroker, current_broker
 )

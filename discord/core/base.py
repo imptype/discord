@@ -22,14 +22,11 @@ class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin
     self.loop = loop or asyncio.get_running_loop()
     self.http.ratelimiter.loop = self.loop
 
-  def headless(self, main = None):
+  def headless(self, main = None): # shortcut for asyncio.run() + async with self:
     async def runner():
-      await self.startup_lifespans()
-      try:
+      async with self:
         if main:
           return await main()
-      finally:
-        await self.shutdown_lifespans()
     return asyncio.run(runner())
 
   async def fetch(self, is_startup = False):

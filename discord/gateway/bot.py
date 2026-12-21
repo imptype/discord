@@ -37,11 +37,8 @@ class Bot(AppBase):
       pass
 
   async def start(self):
-    try:
-      await self.startup_lifespans()
+    async with self:
       await self.connection.run()
-    finally:
-      await self.shutdown_lifespans()
 
   def add_commands(self, *commands):
     super().add_commands(*[command for command in commands if not isinstance(command, PrefixCommand)])

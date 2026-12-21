@@ -1,8 +1,11 @@
+import logging
 from ..abc import BaseHandler, LoopMixin, RegistrarMixin
 
 lazy import time
 lazy import inspect
 lazy from contextlib import AsyncExitStack, asynccontextmanager
+
+log = logging.getLogger(__name__)
 
 class Lifespan(BaseHandler): # recognized by Cog
   def __init__(self, callback, name = None):
@@ -29,7 +32,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
       return handler
     return wrap(callback) if callback else wrap
 
-  async def enter_lifespan(self, handler): # used on startup_lifespans and add_lifespans
+  async def enter_lifespan(self, handler): # used on __aenter__ and post startup enter
     manager = asynccontextmanager(handler.callback)()
     await manager.__aenter__()
     self.lifespan_handlers[handler] = manager
@@ -61,7 +64,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
   def set_loop(self, loop = None): ...
   async def fetch(self, is_startup = False): ...
 
-  async def startup_lifespans(self):
+  async def __aenter__(self): # startup
     self.set_loop()
     self.started_at = time.time()
     try:
@@ -71,11 +74,15 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
         await self.stack.enter_async_context(self.ipc(self.http.ratelimiter))
       for handler in list(self.lifespan_handlers):
         await self.enter_lifespan(handler)
-    except Exception:
-      await self.shutdown_lifespans()
+    except BaseException: # base catches CTRL + C during startup, etc.
+      try:
+        await self.__aexit__() # try cleanup/shutdown any lifespans we entered on error
+      except Exception: # if the shutdown errors too after startup errors, log it.
+        log.exception('error during cleanup after failed startup')
       raise
+    return self
 
-  async def shutdown_lifespans(self):
+  async def __aexit__(self, *exc_info): # shutdown
     for manager in self.lifespan_handlers.values():
       if manager:
         self.stack.push_async_exit(manager)
