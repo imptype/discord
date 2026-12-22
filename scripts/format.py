@@ -73,7 +73,7 @@ lazy from itertools import accumulate
 
 INDENT = 2
 LINE_WIDTH = 120
-LAZY_LOCAL = {'deps', 'asgi', 'gateway', 'ipc', 'redis', 'rest'}  # the only local modules imported lazily
+LAZY_LOCAL = {'deps', 'web', 'gateway', 'ipc', 'redis', 'rest'}  # the only local modules imported lazily
 NAMING_IGNORE = '# naming: ignore'
 NAMING_SKIP = {'cloudflare.py'}  # file names or folders skipped by the naming check (cf workers require a "Default" variable)
 LAZY_SKIP = {'examples/deploy/cloudflare/'}  # file names or folders whose imports are never lazy (cf workers may run a Python without "lazy")
@@ -1152,7 +1152,7 @@ CASES = [
   ('lazy local only deps', 'from ..abc import P\nfrom ..deps import orjson\n\ndef f():\n  return P, orjson\n', 'from ..abc import P\n\nlazy from ..deps import orjson\n\ndef f():\n  return P, orjson\n'),
   ('lazy block with multiline', 'lazy from enum import (\n  auto\n)\nimport os\n\ndef f():\n  return auto\n', 'import os\n\nlazy from enum import (\n  auto\n)\n\ndef f():\n  return auto\n'),
   ('bad lazy removed', 'lazy from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n', 'from enum import IntEnum\n\nclass A(IntEnum):\n  B = 1\n'),
-  ('lazy re-export', 'from .asgi import App\nfrom .core import Choice\n', 'from .core import Choice\n\nlazy from .asgi import App\n'),
+  ('lazy re-export', 'from .web import App\nfrom .core import Choice\n', 'from .core import Choice\n\nlazy from .web import App\n'),
   ('stub file shape', 'from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n', 'lazy from typing import Any\n\nclass A:\n  x: Any # TODO\n\n  def f(self, a = ..., *, b: int = ...) -> None: ...\n')
 ]
 NAME_CASES = [

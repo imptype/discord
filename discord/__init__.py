@@ -25,6 +25,6 @@ from .models import (
 )
 
 lazy from .ipc import Redis, RedisBroker, SyncRedis
-lazy from .asgi import App
+lazy from .web import App
 lazy from .rest import FollowupWebhook, HTTPClient, HTTPStatus, PartialWebhook, Route as APIRoute, SyncWebhook, Webhook
 lazy from .gateway import Bot, Intents, event

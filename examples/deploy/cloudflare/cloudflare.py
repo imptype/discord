@@ -9,4 +9,6 @@ os.environ['APPLICATION_ID'] = env.APPLICATION_ID
 # Import only after injecting variables
 from main import app
 
+# TODO: make a cloudflare worker request wrapper, we aren't using asgi anymore
+# when it supports python 3.15
 Default = asgi.entrypoint(app)
