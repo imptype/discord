@@ -173,7 +173,7 @@ release-patch release-minor release-major: release-check
 	trap 'exit 1' INT
 
 	uv version --bump $(@:release-%=%)
-	python scripts/format.py
+	uv run python scripts/format.py
 	$(call check, ! git status --porcelain -- ':!pyproject.toml' ':!uv.lock' | grep ., Unexpected files were changed.)
 
 	git commit -m "Bump version to $$new" pyproject.toml uv.lock
