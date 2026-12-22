@@ -64,6 +64,7 @@ from functools import cache, lru_cache
 
 lazy import io
 lazy import copy
+lazy import shutil
 lazy import keyword
 lazy import sysconfig
 lazy import subprocess
@@ -81,7 +82,7 @@ MODES = ('', '--check', '--diff', '--selftest')
 
 EXCLUDE_DIRS = {'.git', '.venv', 'venv', 'node_modules', '__pycache__', '.mypy_cache', '.ruff_cache', '.venv-workers', 'python_modules'}
 PYTHON_SUFFIXES = ('.py', '.pyi')
-TEXT_GLOBS = ('*.md', '*.toml', '*.lock', '*.env', '*.yml', '*.yaml', '.gitignore', 'LICENSE', 'LICENSE.*', 'cloudflare.py')
+TEXT_GLOBS = ('*.md', '*.toml', '*.lock', '*.env', '*.yml', '*.yaml', '.gitignore', 'LICENSE', 'LICENSE.*')
 TEXT_NAME = re.compile('|'.join(fnmatch.translate(os.path.normcase(glob)) for glob in TEXT_GLOBS))
 
 SKIP_TYPES = {
@@ -743,12 +744,12 @@ def method_start(node, lines, floor):
 
 def reorder_once(text):
   """One round of reordering. Returns the new text, or None if nothing changed."""
-  lines = list(io.StringIO(text).readlines())
+  lines = list(source_lines(text))
   if lines and not lines[-1].endswith('\n'):
     lines[-1] += '\n'
   edits = []
   spans = []
-  for cls in ast.walk(ast.parse(text)):
+  for cls in ast.walk(parse(text)):
     if not isinstance(cls, ast.ClassDef):
       continue
     slots, methods = sorted_methods(cls.body)
@@ -981,14 +982,9 @@ def same_tree(old, new):
   except SyntaxError:
     return False
 
-def format_source_checked(src, passes = None):
+def format_source_checked(src, passes):
   """Run every Python pass, checking after each one that the tree is the same. Slow, but it
   can say which pass broke it."""
-  passes = PASSES if passes is None else passes
-  try:
-    ast.parse(src)
-  except SyntaxError as exc:
-    return src, f'syntax error: {exc.msg}'
   current = src
   for step in passes:
     new = step(current)
@@ -1279,9 +1275,14 @@ def find_files():
 # --- command line ---
 
 def ruff(*args):
-  # run the binary itself when it sits next to Python, 'python -m ruff' just starts another interpreter
-  binary = Path(sysconfig.get_path('scripts'), 'ruff.exe' if os.name == 'nt' else 'ruff')
-  command = [str(binary)] if binary.is_file() else [sys.executable, '-m', 'ruff']
+  # the Ruff next to this Python (the project's version) first, then PATH, then the `uv tool` folder
+  name = 'ruff.exe' if os.name == 'nt' else 'ruff'
+  local = Path(sysconfig.get_path('scripts'), name)
+  tool = Path.home() / '.local' / 'bin' / name
+  found = str(local) if local.is_file() else shutil.which('ruff')
+  if not found and tool.is_file():
+    found = str(tool)
+  command = [found] if found else [sys.executable, '-m', 'ruff']
   return subprocess.run([*command, *args], check = False).returncode
 
 def read(path):

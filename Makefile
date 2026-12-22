@@ -113,11 +113,11 @@ tunnel:
 	done
 	
 format:
-	@uv run python scripts/format.py
+	@python scripts/format.py
 
 stubs:
 	@python scripts/stubs.py
-	@uv run python scripts/format.py
+	python scripts/format.py
 
 dump:
 	@python scripts/dump.py
@@ -126,7 +126,7 @@ dump:
 LIVE_TESTS_COUNT = $(words $(wildcard tests/live/test_*.py))
 test:
 	@uv run --group test pytest tests/unit
-	@uv run --env-file tests/.env --group test-live pytest -n auto --maxprocesses=$(LIVE_TESTS_COUNT) tests/live
+	uv run --env-file tests/.env --group test-live pytest -n auto --maxprocesses=$(LIVE_TESTS_COUNT) tests/live
 
 test-bot:
 	$(call serve, uv run --env-file examples/.env python examples/bot.py)
@@ -153,7 +153,7 @@ release:
 release-check:
 	@$(call check, test "$$(git branch --show-current)" = main, Switch to main first.)
 	$(call check, test -z "$$(git status --porcelain)", Commit or stash your changes first.)
-	$(call check, uv run python scripts/format.py --check, Format check failed. Run: make format)
+	$(call check, python scripts/format.py --check, Format check failed. Run: make format)
 	$(call check, gh auth status >/dev/null 2>&1, Not logged in to GitHub. Run: gh auth login)
 	$(call check, git fetch, Could not fetch from the remote.)
 	$(call check, test -z "$$(git log '@{u}..HEAD')", You have unpushed commits.)
@@ -173,7 +173,7 @@ release-patch release-minor release-major: release-check
 	trap 'exit 1' INT
 
 	uv version --bump $(@:release-%=%)
-	uv run python scripts/format.py
+	python scripts/format.py
 	$(call check, ! git status --porcelain -- ':!pyproject.toml' ':!uv.lock' | grep ., Unexpected files were changed.)
 
 	git commit -m "Bump version to $$new" pyproject.toml uv.lock
