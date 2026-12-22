@@ -1,7 +1,6 @@
 from typing import Any
 from ..ext import RouteMixin
 from ..core import AppBase
-from ..deps import nacl
 
 class App(AppBase, RouteMixin):
   """
@@ -12,7 +11,7 @@ class App(AppBase, RouteMixin):
     pending_interactions: TODO
   """
 
-  verify_key: nacl.signing.VerifyKey
+  verify_key: Any # TODO
   pending_interactions: Any # TODO
 
   def __init__(self, public_key = ..., token = ..., application_id = ..., reload = ..., ipc = ...) -> None: # TODO
@@ -50,14 +49,12 @@ class App(AppBase, RouteMixin):
       TODO
     """
 
-  async def __call__(self, scope, receive, send) -> Any: # TODO
+  async def on_request(self, request) -> Any: # TODO
     """
     TODO
 
     Args:
-      scope: TODO
-      receive: TODO
-      send: TODO
+      request: TODO
 
     Returns:
       TODO

@@ -80,7 +80,7 @@ from .ext import CustomRatelimiter as CustomRatelimiter
 from .ipc import Redis as Redis
 from .ipc import SyncRedis as SyncRedis
 from .ipc import RedisBroker as RedisBroker
-from .asgi import App as App
+from .web import App as App
 from .core import Modal as Modal
 from .core import modal as modal
 from .core import Choice as Choice
