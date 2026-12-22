@@ -82,7 +82,7 @@ However, you must first switch from **Bot** to an **App** to use serverless func
 ## Bot vs App
 This library has 2 ways to define a bot.
 A **Bot** makes a websocket that connects to [Discord's Gateway].
-An **App** creates an ASGI app and an ASGI server runs it from outside.
+An **App** runs a HTTP server that waits for incoming HTTP requests.
 Use an **App** to receive interactions via HTTP server instead of gateway.
 
 Everything else in the library is **still the same**.
