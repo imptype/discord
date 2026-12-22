@@ -1,9 +1,6 @@
 from pathlib import Path
 import discord
 
-lazy import io
-lazy from PIL import Image
-
 router = discord.Router()
 
 IMAGE = Path(__file__).parents[2] / 'other' / 'image.png'
@@ -59,23 +56,6 @@ async def xml(request):
 @router.get('/png')
 async def png(request):
   await request.png(IMAGE.read_bytes())
-
-def convert(kind): # converts the example image.png to .gif .jpg etc
-  buffer = io.BytesIO()
-  Image.open(IMAGE).convert('RGB').save(buffer, kind)
-  return buffer.getvalue()
-
-@router.get('/jpeg')
-async def jpeg(request):
-  await request.jpeg(convert('JPEG'))
-
-@router.get('/gif')
-async def gif(request):
-  await request.gif(convert('GIF'))
-
-@router.get('/webp')
-async def webp(request):
-  await request.webp(convert('WEBP'))
 
 @router.get('/svg')
 async def svg(request):
