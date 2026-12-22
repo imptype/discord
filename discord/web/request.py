@@ -13,8 +13,8 @@ Writing aka responding:
 import logging
 from ..models.params import Payload
 
+lazy import json
 lazy import asyncio
-lazy from ..deps import orjson
 lazy from ..rest import HTTPStatus
 
 MAX_HEADERS_SIZE = 4 * 1024 # 4 KiB
@@ -106,7 +106,7 @@ class Request:
         payload_type, body = obj.encode()
         content_type = content_type or payload_type
       case dict() | list():
-        body = orjson.dumps(obj)
+        body = json.dumps(obj).encode()
         content_type = content_type or 'application/json'
       case str():
         body = obj.encode()

@@ -4,11 +4,11 @@ from ..abc import __title__
 from ..core import format_json
 
 lazy import sys
+lazy import json
 lazy import time
 lazy import random
 lazy import asyncio
 lazy from typing import cast
-lazy from ..deps import orjson
 lazy from ..deps import aiohttp
 
 log = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ class Connection:
     try:
       async for message in self.ws:
         if message.type == aiohttp.WSMsgType.TEXT:
-          await self.handle(orjson.loads(message.data))
+          await self.handle(json.loads(message.data))
     finally:
       if self.heartbeat_task:
         self.heartbeat_task.cancel()
@@ -192,7 +192,7 @@ class Connection:
     self.sequence = None
 
   async def send(self, payload):
-    data = orjson.dumps(payload).decode()
+    data = json.dumps(payload)
     if log.isEnabledFor(logging.DEBUG):
       log.debug(f'send {format_debug(payload, redact = {self.token: self.masked_token})}')
     await self.ws.send_str(data)

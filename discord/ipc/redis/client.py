@@ -15,11 +15,11 @@ import logging
 from ..base import IPC
 from .broker import RedisBroker
 
+lazy import json
 lazy import asyncio
 lazy import itertools
 lazy from typing import Any
 lazy from pathlib import Path
-lazy from ...deps import orjson
 
 log = logging.getLogger(__name__)
 
@@ -250,12 +250,12 @@ class Redis(IPC):
     self.inbox_channel = channel
 
   async def publish_message(self, to, sender, args):
-    data = orjson.dumps([sender, args]).decode()
+    data = json.dumps([sender, args])
     await self.client.execute_command('SPUBLISH', CHANNEL_INBOX % {'id': to}, data)
 
   def on_inbox_message(self, payload):
     try:
-      sender, args = orjson.loads(payload)
+      sender, args = json.loads(payload)
     except Exception:
       log.warning('dropped an unreadable ipc message', exc_info = True)
       return
@@ -331,9 +331,9 @@ class Redis(IPC):
       queue = self.queue_key(auth_id, key) if kind in BUCKET_KINDS else state
       messages.append([kind, value, keys.setdefault(state, len(keys) + 1), keys.setdefault(queue, len(keys) + 1), key])
     group_id = items[0][1]
-    envelope = orjson.dumps({'v': WIRE_VERSION, 'o': self.origin_id, 'm': [[kind, encode_id(auth_id), key, value] for kind, auth_id, key, value in items]}).decode()
+    envelope = json.dumps({'v': WIRE_VERSION, 'o': self.origin_id, 'm': [[kind, encode_id(auth_id), key, value] for kind, auth_id, key, value in items]})
     channel = self.fmt(CHANNEL, group_id)
-    await self.call_function('ratelimit_exit', list(keys), [orjson.dumps(messages).decode(), envelope, channel, self.origin_id, WIRE_VERSION, encode_id(group_id)])
+    await self.call_function('ratelimit_exit', list(keys), [json.dumps(messages), envelope, channel, self.origin_id, WIRE_VERSION, encode_id(group_id)])
 
   # Receiving
 
@@ -406,7 +406,7 @@ class Redis(IPC):
 
   def on_ratelimit_message(self, payload): # wire format is Redis specific for now
     try:
-      envelope = orjson.loads(payload)
+      envelope = json.loads(payload)
       if envelope.get('v') != WIRE_VERSION:
         return
       origin_id = envelope['o']

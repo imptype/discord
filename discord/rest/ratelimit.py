@@ -62,13 +62,13 @@ from ..ipc import RemoteBucketMixin, RemoteRatelimiterMixin, RemoteTokenMixin, S
 from .enums import HTTPStatus
 from .subratelimit import get_subratelimit
 
+lazy import json
 lazy import time
 lazy import asyncio
 lazy import hashlib
 lazy import threading
 lazy from typing import Any
 lazy from collections import deque
-lazy from ..deps import orjson
 
 log = logging.getLogger(__name__)
 
@@ -563,7 +563,7 @@ class BaseRatelimiter:
         raise ValueError(f'HTTP 429 (Cloudflare): {response.content.decode()[:200]}')
       if name: # its numbers are a penalty and the block below wipes the bucket anyway, so only its hash is learned
         self.on_hash(token, route, name)
-      error_data = orjson.loads(response.content)
+      error_data = json.loads(response.content)
       retry_after = float(error_data['retry_after'])
       is_global = error_data.get('global', False)
       scope = headers['X-RateLimit-Scope'] # user/shared/global

@@ -5,7 +5,6 @@ log.py - use the "enable_logs()" function to enable debug logs.
 import logging
 
 lazy import json
-lazy from ..deps import orjson
 
 def ansi(hex_color):
   red, green, blue = bytes.fromhex(hex_color.removeprefix('#'))
@@ -60,8 +59,8 @@ class LogSettings:
         return [cls.expand_json_strings(item) for item in value]
       case str() if value.startswith(('[', '{')):
         try:
-          return cls.expand_json_strings(orjson.loads(value))
-        except orjson.JSONDecodeError:
+          return cls.expand_json_strings(json.loads(value))
+        except json.JSONDecodeError:
           pass
     return value
 

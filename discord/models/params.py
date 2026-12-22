@@ -2,8 +2,8 @@ from ..ui import LayoutView
 from ..abc import MISSING
 from .enums import MessageFlags, EDIT_MESSAGE_FLAGS, SEND_MESSAGE_FLAGS
 
+lazy import json
 lazy import uuid
-lazy from ..deps import orjson
 
 def check_flags(flags, allowed, action):
   if not isinstance(flags, MessageFlags):
@@ -34,7 +34,7 @@ class Payload:
     self.files = files # list of files to build multipart if any
 
   def encode(self): # returns content_type, body (json or form bytes)
-    payload = orjson.dumps(self.body)
+    payload = json.dumps(self.body).encode()
     if not self.files:
       return 'application/json', payload
     boundary = uuid.uuid4().hex

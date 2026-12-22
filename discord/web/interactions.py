@@ -2,8 +2,9 @@ import logging
 from ..ext import post
 from ..core import InteractionType, ResponseType
 
+lazy import json
 lazy import asyncio
-lazy from ..deps import nacl, orjson
+lazy from ..deps import nacl
 lazy from ..rest import HTTPStatus
 
 log = logging.getLogger(__name__)
@@ -28,7 +29,7 @@ async def interactions(request):
     return await request({'error': 'invalid signature'}, HTTPStatus.UNAUTHORIZED_401)
 
   # Now handle the interaction! (The double futures lets us respond midway in the interaction's callback)
-  payload = orjson.loads(body)
+  payload = json.loads(body)
   response_ack_future = app.loop.create_future()
   try:
     match kind := payload['type']:

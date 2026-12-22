@@ -6,6 +6,7 @@ from .enums import HTTPStatus
 from .route import Route
 from .ratelimit import Ratelimiter, SYNC_RATELIMITER
 
+lazy import json
 lazy import time
 lazy import errno
 lazy import asyncio
@@ -13,7 +14,7 @@ lazy import urllib.error
 lazy import urllib.parse
 lazy import urllib.request
 lazy from typing import Any
-lazy from ..deps import aiohttp, orjson
+lazy from ..deps import aiohttp
 
 log = logging.getLogger(__name__)
 
@@ -99,7 +100,7 @@ class HTTPClient(API):
       headers['Content-Type'], data = body.encode()
     elif body is not None:
       headers['Content-Type'] = 'application/json'
-      data = orjson.dumps(body) # bytes, so retries can reuse it
+      data = json.dumps(body).encode() # bytes, so retries can reuse it
 
     # 2. Prepare query string, drop None values and make bools lowercase (aiohttp type errors)
     params = {
@@ -162,7 +163,7 @@ class HTTPClient(API):
     elif response.status == HTTPStatus.NO_CONTENT_204:
       return None
     else:
-      return orjson.loads(response.content)
+      return json.loads(response.content)
 
   async def __aenter__(self):
     self.session = aiohttp.ClientSession()

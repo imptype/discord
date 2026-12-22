@@ -4,7 +4,7 @@ lazy from importlib import import_module
 
 log = logging.getLogger(__name__)
 
-LIBRARIES = {'aiohttp', 'orjson', 'nacl'}
+LIBRARIES = {'aiohttp', 'nacl'}
 
 def load(module):
 

@@ -21,11 +21,11 @@ from ..base import SyncIPC
 from .broker import RedisBroker
 from .client import is_route_key, read_lua, BUCKET_KINDS, CHANNEL, DEFAULT_ID, KEY_BUCKET, KEY_HASH, KEY_QUEUE, KEY_ROUTE, SUBSCRIBE_TIMEOUT, WIRE_VERSION
 
+lazy import json
 lazy import time
 lazy import atexit
 lazy import threading
 lazy from typing import Any
-lazy from ...deps import orjson
 
 log = logging.getLogger(__name__)
 
@@ -295,7 +295,7 @@ class SyncRedis(SyncIPC):
 
   def apply_message(self, payload, fresh): # same wire format as the async client
     try:
-      envelope = orjson.loads(payload)
+      envelope = json.loads(payload)
       if envelope.get('v') != WIRE_VERSION:
         return
       origin_id = envelope['o']
@@ -350,7 +350,7 @@ class SyncRedis(SyncIPC):
         state = fmt(KEY_HASH if kind == 'hash' else template_for(key), key)
         queue = fmt(KEY_QUEUE, key) if kind in BUCKET_KINDS else state
         messages.append([kind, value, keys.setdefault(state, len(keys) + 1), keys.setdefault(queue, len(keys) + 1), key])
-      envelope = orjson.dumps({'v': WIRE_VERSION, 'o': self.origin_id, 'm': [[kind, DEFAULT_ID, key, value] for kind, _, key, value in items]}).decode()
-      self.call_function('ratelimit_exit', list(keys), [orjson.dumps(messages).decode(), envelope, self.channel, self.origin_id, WIRE_VERSION, DEFAULT_ID])
+      envelope = json.dumps({'v': WIRE_VERSION, 'o': self.origin_id, 'm': [[kind, DEFAULT_ID, key, value] for kind, _, key, value in items]})
+      self.call_function('ratelimit_exit', list(keys), [json.dumps(messages), envelope, self.channel, self.origin_id, WIRE_VERSION, DEFAULT_ID])
     except Exception:
       self.mark_down('write')
