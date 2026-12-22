@@ -59,7 +59,7 @@ async def interactions(request):
       result = response_future.result()
       if result:
         return await request(result, HTTPStatus.OK_200)
-      return await request(None, HTTPStatus.ACCEPTED_202)
+      return await request(None, HTTPStatus.ACCEPTED_202) # 202 suggests still processing (may followup the defer)
 
     error = task.exception()
     data = payload['data']

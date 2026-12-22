@@ -18,7 +18,7 @@ async def lifespan():
     # 'cogs.modal', # examples are the same as bot.py, remember gateway stuff won't work
 
     # App only extensions:
-    # 'cogs.ext.route' # example of routing
+    'cogs.ext.route' # example of routing
   )
 
   yield
