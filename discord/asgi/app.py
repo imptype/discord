@@ -2,11 +2,9 @@ import logging
 from ..ext import RouteMixin
 from ..core import AppBase
 from .server import serve
-from .request import Request
 from .interactions import interactions
 
 lazy import asyncio
-lazy import traceback
 lazy from ..deps import nacl
 lazy from ..rest import HTTPStatus
 
@@ -37,34 +35,20 @@ class App(AppBase, RouteMixin):
     except KeyboardInterrupt:
       pass
 
-  async def __call__(self, scope, receive, send):
-    match (scope_type := scope['type']):
+  async def on_request(self, request):
 
-      # An external ASGI server like Uvicorn will call with the type 'lifespan',
-      # and expects us await using the the receive() for the lifetime of the app.
-      case 'lifespan':
-        await receive()
-        phase = 'startup'
-        try:
-          async with self:
-            await send({'type': 'lifespan.startup.complete'})
-            phase = 'shutdown'
-            await receive()
-        except BaseException:
-          await send({'type': f'lifespan.{phase}.failed', 'message': traceback.format_exc()})
-          raise
-        await send({'type': 'lifespan.shutdown.complete'})
+    # 1. Route the request otherwise it's a 404
+    try:
+      if route := self.routes.get(request.path):
+        await route(request)
+      else:
+        await request({'error': 'not found'}, HTTPStatus.NOT_FOUND_404)
 
-      # Route the HTTP request if the path is supported like /interactions otherwise it's a 404.
-      case 'http':
-        request = Request(self, scope, receive, send)
-        if route := self.routes.get(request.path):
-          await route(request)
-        else:
-          await request({'error': 'not found'}, HTTPStatus.NOT_FOUND_404)
-
-      case 'websocket': # TODO: websocket type
-        raise NotImplementedError
-
-      case _:
-        raise ValueError(f'unknown scope: {scope_type!r}')
+    # 2. Log unhandled exception or forgot to respond
+    except Exception:
+      log.exception(f'{request.method} {request.path} failed')
+    else:
+      if not request.is_sent:
+        log.error(f'{request.method} {request.path} forgot to respond')
+    if not request.is_sent:
+      await request({'error': 'internal server error'}, HTTPStatus.INTERNAL_SERVER_ERROR_500)

@@ -12,15 +12,13 @@ log = logging.getLogger(__name__)
 async def interactions(request):
 
   # Ensure verify_key exists. It should be set either on app.__init__(), or fetched dynamically on startup
-  # so if it doesn't exist, it means the lifespan never ran, which happens in older versions of Vercel.
   app = request.app
   if app.verify_key is None:
-    log.error('the public key is not loaded yet, was the app startup (lifespan) skipped?')
+    log.error('the public key is not loaded yet, was the app startup skipped?')
     return await request({'error': 'app not started'}, HTTPStatus.INTERNAL_SERVER_ERROR_500)
 
   # Validate the request is from Discord.
-  headers = request.headers()
-  body = await request.read()
+  headers, body = await request.read_both()
   try:
     app.verify_key.verify(
       headers.get('x-signature-timestamp', '').encode() + body,
