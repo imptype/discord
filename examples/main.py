@@ -15,10 +15,10 @@ async def lifespan():
   # print(f'Synced {len(result)} commands!')
 
   await app.load_extensions(
-    # 'cogs.modal', # examples are the same as bot.py, remember gateway stuff won't work
+    # 'cogs.modal',    # examples are the same as bot.py, remember gateway stuff won't work
 
     # App only extensions:
-    'cogs.ext.route' # example of routing
+    # 'cogs.ext.route' # example of routing
   )
 
   yield

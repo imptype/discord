@@ -39,12 +39,21 @@ lazy from urllib.parse import quote
 
 log = logging.getLogger(__name__)
 
+MAX_BODY_SIZE = 1024 * 1024 # 1 MiB, can be configured in body()
+
+class RequestError(Exception): # raised when the incoming request is bad, not the app's fault
+  def __init__(self, status):
+    super().__init__(status)
+    self.status = status
+
 class Request:
-  def __init__(self, app, method, path, protocol):
-    self.app = app
-    self.method = method
-    self.path = path
+  def __init__(self, protocol):
     self.protocol = protocol
+    self.app = protocol.app
+
+    # Strings set after read_first_line is a success
+    self.method = None
+    self.path = None
 
     # Set when using read/respond operations
     self.is_headers_read = False
@@ -68,20 +77,19 @@ class Request:
 
     try:
       headers = await self.protocol.read_headers()
-      self.content_length = int(headers.get('content-length', 0))
+      try:
+        self.content_length = int(headers.get('content-length', 0))
+      except ValueError:
+        raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
       if self.content_length < 0:
-        raise ValueError('content length is negative')
-    except TimeoutError as e:
-      await self.error(e, HTTPStatus.REQUEST_TIMEOUT_408)
-    except OverflowError as e:
-      await self.error(e, HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE_431)
-    except ValueError as e:
-      await self.error(e, HTTPStatus.BAD_REQUEST_400)
+        raise RequestError(HTTPStatus.BAD_REQUEST_400)
+    except RequestError as e:
+      await self.error(e, e.status)
 
     self.has_transfer_encoding = 'transfer-encoding' in headers
     return headers
 
-  async def body(self):
+  async def body(self, max_size = MAX_BODY_SIZE):
     if not self.is_headers_read: # if they don't need headers and just did .body() first
       await self.headers()
     if self.is_body_read:
@@ -90,13 +98,13 @@ class Request:
 
     if self.has_transfer_encoding: # TODO: support tranfer encoding
       await self.error(NotImplementedError('transfer-encoding not supported'), HTTPStatus.NOT_IMPLEMENTED_501)
+    if self.content_length > max_size:
+      await self.error(OverflowError('request body too large'), HTTPStatus.CONTENT_TOO_LARGE_413)
 
     try:
       return await self.protocol.read_body(self.content_length)
-    except TimeoutError as e:
-      await self.error(e, HTTPStatus.REQUEST_TIMEOUT_408)
-    except OverflowError as e:
-      await self.error(e, HTTPStatus.CONTENT_TOO_LARGE_413)
+    except RequestError as e:
+      await self.error(e, e.status)
 
   async def read_both(self):
     return await self.headers(), await self.body()
@@ -158,9 +166,13 @@ class Request:
     content_type = mimetypes.guess_type(filename)[0]
     await self(data, status, headers, content_type)
 
-  async def no_content(self, headers = None):
-    await self(status = HTTPStatus.NO_CONTENT_204, headers = headers)
+  async def status(self, status, headers = None):
+    await self(status = status, headers = headers)
 
+  async def no_content(self, headers = None):
+    await self.status(HTTPStatus.NO_CONTENT_204, headers)
+
+  # Writing:
   async def __call__(self, obj = None, status = HTTPStatus.OK_200, headers = None, content_type = None):
     if self.is_sent:
       raise RuntimeError('response was already sent')

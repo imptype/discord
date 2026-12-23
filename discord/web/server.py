@@ -14,7 +14,7 @@ Content-Length: 10
 
 import asyncio
 import logging
-from .request import Request
+from .request import Request, RequestError
 
 lazy from typing import cast
 lazy from ..rest import HTTPStatus
@@ -29,7 +29,7 @@ READ_HEADERS_TIMEOUT = 1 # seconds
 READ_BODY_TIMEOUT = 3 # seconds
 WRITE_TIMEOUT = 5 # seconds
 
-class ServerProtocol(asyncio.Protocol):
+class HTTPProtocol(asyncio.Protocol):
   def __init__(self, app):
     self.app = app
     self.buffer = bytearray()
@@ -43,28 +43,17 @@ class ServerProtocol(asyncio.Protocol):
   # Asyncio callbacks:
   def connection_made(self, transport):
     self.transport = transport
+    print(transport.get_extra_info('peername'))
 
     async def callback():
       try:
-
-        # 1. Extract method and path from first line
-        method = None
-        path = None
-        error_status = None
+        request = Request(self)
         try:
-          method, path = await self.read_first_line()
-        except TimeoutError: # timed out
-          error_status = HTTPStatus.REQUEST_TIMEOUT_408
-        except (OverflowError, ValueError): # too long or bad format
-          error_status = HTTPStatus.BAD_REQUEST_400
-
-        # 2. If at this point the request is still valid, give it to app to route and handle
-        request = Request(self.app, method, path, self)
-        if error_status:
-          await request(status = error_status)
+          request.method, request.path = await self.read_first_line()
+        except RequestError as e:
+          await request.status(e.status) # no raise, app's callback did not start
         else:
           await self.app.on_request(request)
-
       except ConnectionError as e: # no reply on connection error
         log.info(f'connection error: {e}')
       finally:
@@ -80,7 +69,7 @@ class ServerProtocol(asyncio.Protocol):
   def eof_received(self):
     self.is_receive_eof = True
     self.wake_waiter(self.read_future)
-    return True
+    return True # keep transport open
 
   def connection_lost(self, exc):
     self.is_receive_eof = True
@@ -100,25 +89,34 @@ class ServerProtocol(asyncio.Protocol):
     if future and not future.done():
       future.set_result(None)
 
-  async def read_until(self, check, size, timeout):
-    async with asyncio.timeout(timeout):
-      while True:
-        if check():
-          return
-        if len(self.buffer) > size:
-          raise OverflowError(f'read exceeded {size} bytes')
-        if self.is_receive_eof:
-          raise ConnectionError('client stopped sending')
-        self.read_future = self.app.loop.create_future()
-        self.transport.resume_reading()
-        await self.read_future
+  async def read_until(self, check, size, timeout, overflow_status = None):
+    try:
+      async with asyncio.timeout(timeout):
+        while not check():
+          if len(self.buffer) > size:
+            raise RequestError(overflow_status)
+          if self.is_receive_eof:
+            raise ConnectionError('client stopped sending')
+          self.transport.resume_reading()
+          self.read_future = self.app.loop.create_future()
+          await self.read_future
+    except TimeoutError:
+      raise RequestError(HTTPStatus.REQUEST_TIMEOUT_408) from None
 
   # Public API:
   async def read_first_line(self):
-    await self.read_until(lambda: b'\r\n' in self.buffer, MAX_FIRST_LINE_SIZE, READ_FIRST_LINE_TIMEOUT)
+    await self.read_until(
+      lambda: b'\r\n' in self.buffer,
+      MAX_FIRST_LINE_SIZE,
+      READ_FIRST_LINE_TIMEOUT,
+      HTTPStatus.URI_TOO_LONG_414
+    )
 
     end = self.buffer.find(b'\r\n')
-    method, path = self.buffer[:end].decode().split()[:2]
+    try:
+      method, path = self.buffer[:end].decode().split()[:2]
+    except ValueError:
+      raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
 
     # cut up to the \r\n, 'POST /interactions HTTP/1.1\r\n' -> '\r\n'
     # because for no headers \r\n\r\n would be on first line
@@ -126,26 +124,30 @@ class ServerProtocol(asyncio.Protocol):
     return method, path
 
   async def read_headers(self):
-    await self.read_until(lambda: b'\r\n\r\n' in self.buffer, MAX_HEADERS_SIZE, READ_HEADERS_TIMEOUT)
+    await self.read_until(
+      lambda: b'\r\n\r\n' in self.buffer,
+      MAX_HEADERS_SIZE,
+      READ_HEADERS_TIMEOUT,
+      HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE_431
+    )
 
     end = self.buffer.find(b'\r\n\r\n')
     data = bytes(self.buffer[:end])
     del self.buffer[:end + 4] # trim \r\n\r\n
 
     headers = {}
-    for line in data.decode().split('\r\n')[1:]: # trim first line's \r\n
-      k, v = line.split(':', 1) # ['Content-Type', ' application/json']
-      headers[k.lower()] = v.strip() # {'content-type': 'application/json'}
+    try:
+      for line in data.decode().split('\r\n')[1:]: # trim first line's \r\n
+        k, v = line.split(':', 1) # ['Content-Type', ' application/json']
+        headers[k.lower()] = v.strip() # {'content-type': 'application/json'}
+    except ValueError:
+      raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
     return headers
 
-  async def read_body(self, size):
-    if size > MAX_BODY_SIZE:
-      raise OverflowError('request body too large')
-
-    await self.read_until(lambda: len(self.buffer) >= size, size, READ_BODY_TIMEOUT)
-
-    data = bytes(self.buffer[:size])
-    del self.buffer[:size]
+  async def read_body(self, length): # size check is in request.py's body()
+    await self.read_until(lambda: len(self.buffer) >= length, length, READ_BODY_TIMEOUT)
+    data = bytes(self.buffer[:length])
+    del self.buffer[:length]
     return data
 
   async def write(self, data):
@@ -166,7 +168,7 @@ class ServerProtocol(asyncio.Protocol):
 async def serve(app, host, port):
   async with app:
     loop = asyncio.get_running_loop()
-    server = await loop.create_server(lambda: ServerProtocol(app), host, port)
+    server = await loop.create_server(lambda: HTTPProtocol(app), host, port)
     async with server:
       log.info(f'listening on {host}:{port}')
       await server.serve_forever()
