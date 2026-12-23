@@ -1,11 +1,39 @@
 from typing import Any
 
 class RequestError(Exception):
+  """
+  TODO
+
+  Attributes:
+    status: TODO
+  """
+
   status: Any
 
-  def __init__(self, status) -> None: ...
+  def __init__(self, status) -> None: # TODO
+    """
+    TODO
+
+    Args:
+      status: TODO
+    """
 
 class Request:
+  """
+  TODO
+
+  Attributes:
+    protocol: TODO
+    app: TODO
+    method: TODO
+    path: TODO
+    is_headers_read: TODO
+    is_body_read: TODO
+    is_sent: TODO
+    content_length: TODO
+    has_transfer_encoding: TODO
+  """
+
   protocol: Any
   app: Any
   method: Any
@@ -16,46 +44,269 @@ class Request:
   content_length: int
   has_transfer_encoding: bool
 
-  def __init__(self, protocol) -> None: ...
+  def __init__(self, protocol) -> None: # TODO
+    """
+    TODO
 
-  async def error(self, exception, status = ...) -> Any: ...
+    Args:
+      protocol: TODO
+    """
 
-  async def headers(self) -> Any: ...
+  async def error(self, exception, status = ...) -> Any: # TODO
+    """
+    TODO
 
-  async def body(self, max_size = ...) -> Any: ...
+    Args:
+      exception: TODO
+      status: TODO
 
-  async def read_both(self) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def text(self, text, status = ..., headers = ...) -> Any: ...
+  async def headers(self) -> Any:
+    """
+    TODO
 
-  async def html(self, text, status = ..., headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def css(self, text, status = ..., headers = ...) -> Any: ...
+  async def body(self, max_size = ...) -> Any: # TODO
+    """
+    TODO
 
-  async def js(self, text, status = ..., headers = ...) -> Any: ...
+    Args:
+      max_size: TODO
 
-  async def xml(self, text, status = ..., headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def json(self, obj, status = ..., headers = ...) -> Any: ...
+  async def read_both(self) -> Any:
+    """
+    TODO
 
-  async def png(self, data, status = ..., headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def jpeg(self, data, status = ..., headers = ...) -> Any: ...
+  async def text(self, text, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
 
-  async def gif(self, data, status = ..., headers = ...) -> Any: ...
+    Args:
+      text: TODO
+      status: TODO
+      headers: TODO
 
-  async def webp(self, data, status = ..., headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def svg(self, data, status = ..., headers = ...) -> Any: ...
+  async def html(self, text, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
 
-  async def file(self, path, status = ..., headers = ...) -> Any: ...
+    Args:
+      text: TODO
+      status: TODO
+      headers: TODO
 
-  async def redirect(self, url, status = ..., headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def download(self, data, filename, status = ..., headers = ...) -> Any: ...
+  async def css(self, text, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
 
-  async def status(self, status, headers = ...) -> Any: ...
+    Args:
+      text: TODO
+      status: TODO
+      headers: TODO
 
-  async def no_content(self, headers = ...) -> Any: ...
+    Returns:
+      TODO
+    """
 
-  async def __call__(self, obj = ..., status = ..., headers = ..., content_type = ...) -> Any: ...
+  async def js(self, text, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      text: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def xml(self, text, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      text: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def json(self, obj, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      obj: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def png(self, data, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def jpeg(self, data, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def gif(self, data, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def webp(self, data, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def svg(self, data, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def file(self, path, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      path: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def redirect(self, url, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      url: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def download(self, data, filename, status = ..., headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      data: TODO
+      filename: TODO
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def status(self, status, headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      status: TODO
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def no_content(self, headers = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      headers: TODO
+
+    Returns:
+      TODO
+    """
+
+  async def __call__(self, obj = ..., status = ..., headers = ..., content_type = ...) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      obj: TODO
+      status: TODO
+      headers: TODO
+      content_type: TODO
+
+    Returns:
+      TODO
+    """
