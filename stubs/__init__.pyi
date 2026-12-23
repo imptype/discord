@@ -81,6 +81,8 @@ from .ipc import Redis as Redis
 from .ipc import SyncRedis as SyncRedis
 from .ipc import RedisBroker as RedisBroker
 from .web import App as App
+from .web import Request as Request
+from .web import RequestError as RequestError
 from .core import Modal as Modal
 from .core import modal as modal
 from .core import Choice as Choice
@@ -120,7 +122,7 @@ from .core import InteractionResponse as InteractionResponse
 from .core import AutocompleteResponse as AutocompleteResponse
 from .core import ComponentInteraction as ComponentInteraction
 from .core import AutocompleteInteraction as AutocompleteInteraction
-from .rest import Route as _Route
+from .rest import Route as Route
 from .rest import Webhook as Webhook
 from .rest import HTTPClient as HTTPClient
 from .rest import HTTPStatus as HTTPStatus
@@ -144,4 +146,3 @@ from .gateway import event as event
 from .gateway import Intents as Intents
 
 command = _command_namespace
-APIRoute = _Route

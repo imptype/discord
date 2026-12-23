@@ -1,23 +1,28 @@
 from typing import Any
 
+class RequestError(Exception):
+  status: Any
+
+  def __init__(self, status) -> None: ...
+
 class Request:
+  protocol: Any
   app: Any
   method: Any
   path: Any
-  protocol: Any
   is_headers_read: bool
   is_body_read: bool
   is_sent: bool
   content_length: int
   has_transfer_encoding: bool
 
-  def __init__(self, app, method, path, protocol) -> None: ...
+  def __init__(self, protocol) -> None: ...
 
   async def error(self, exception, status = ...) -> Any: ...
 
   async def headers(self) -> Any: ...
 
-  async def body(self) -> Any: ...
+  async def body(self, max_size = ...) -> Any: ...
 
   async def read_both(self) -> Any: ...
 
@@ -48,6 +53,8 @@ class Request:
   async def redirect(self, url, status = ..., headers = ...) -> Any: ...
 
   async def download(self, data, filename, status = ..., headers = ...) -> Any: ...
+
+  async def status(self, status, headers = ...) -> Any: ...
 
   async def no_content(self, headers = ...) -> Any: ...
 
