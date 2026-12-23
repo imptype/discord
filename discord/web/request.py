@@ -37,21 +37,14 @@ lazy import mimetypes
 lazy from pathlib import Path
 lazy from urllib.parse import quote
 
-MAX_HEADERS_SIZE = 4 * 1024 # 4 KiB
-MAX_BODY_SIZE = 1024 * 1024 # 1 MiB
-READ_HEADERS_TIMEOUT = 1 # seconds
-READ_BODY_TIMEOUT = 3 # seconds
-WRITE_TIMEOUT = 10 # seconds
-
 log = logging.getLogger(__name__)
 
 class Request:
-  def __init__(self, app, method, path, reader, writer):
+  def __init__(self, app, method, path, protocol):
     self.app = app
     self.method = method
     self.path = path
-    self.reader = reader
-    self.writer = writer
+    self.protocol = protocol
 
     # Set when using read/respond operations
     self.is_headers_read = False
@@ -68,37 +61,28 @@ class Request:
     raise exception
 
   # Reading:
-  async def headers(self, max_size = MAX_HEADERS_SIZE, timeout = READ_HEADERS_TIMEOUT):
+  async def headers(self):
     if self.is_headers_read:
       raise ValueError('headers was already read')
     self.is_headers_read = True
 
-    headers = {}
-    size = 0
     try:
-      async with asyncio.timeout(timeout):
-        while True:
-          if not (line := await self.reader.readline()): # b'Content-Type: application/json\n' or \r\n
-            raise ConnectionError('client closed while reading headers')
-          if (size := size + len(line)) > max_size:
-            await self.error(OverflowError('headers too large'), HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE_431)
-          if line in (b'\n', b'\r\n'): # blank line marks end of headers
-            break
-          k, v = line.decode().split(':', 1) # [b'Content-Type', ' application/json\n']
-          headers[k.lower()] = v.strip() # {'content-type': 'application/json'}
-        self.content_length = int(headers.get('content-length', 0))
-        if self.content_length < 0:
-          raise ValueError('content length is negative')
+      headers = await self.protocol.read_headers()
+      self.content_length = int(headers.get('content-length', 0))
+      if self.content_length < 0:
+        raise ValueError('content length is negative')
     except TimeoutError as e:
       await self.error(e, HTTPStatus.REQUEST_TIMEOUT_408)
+    except OverflowError as e:
+      await self.error(e, HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE_431)
     except ValueError as e:
       await self.error(e, HTTPStatus.BAD_REQUEST_400)
 
     self.has_transfer_encoding = 'transfer-encoding' in headers
     return headers
 
-  async def body(self, max_size = MAX_BODY_SIZE, timeout = READ_BODY_TIMEOUT):
-    if not self.is_headers_read: # if they don't need headers and just do .body() first
+  async def body(self):
+    if not self.is_headers_read: # if they don't need headers and just did .body() first
       await self.headers()
     if self.is_body_read:
       await self.error(ValueError('body was already read'))
@@ -106,16 +90,13 @@ class Request:
 
     if self.has_transfer_encoding: # TODO: support tranfer encoding
       await self.error(NotImplementedError('transfer-encoding not supported'), HTTPStatus.NOT_IMPLEMENTED_501)
-    if self.content_length > max_size:
-      await self.error(OverflowError('request body too large'), HTTPStatus.CONTENT_TOO_LARGE_413)
 
     try:
-      async with asyncio.timeout(timeout):
-        return await self.reader.readexactly(self.content_length)
+      return await self.protocol.read_body(self.content_length)
     except TimeoutError as e:
       await self.error(e, HTTPStatus.REQUEST_TIMEOUT_408)
-    except asyncio.IncompleteReadError as e: # length is more than the received body
-      await self.error(e, HTTPStatus.BAD_REQUEST_400)
+    except OverflowError as e:
+      await self.error(e, HTTPStatus.CONTENT_TOO_LARGE_413)
 
   async def read_both(self):
     return await self.headers(), await self.body()
@@ -166,12 +147,12 @@ class Request:
 
   async def download(self, data, filename, status = HTTPStatus.OK_200, headers = None):
     if (
-      not filename.isascii() # non-ASCII chars (prefer ascii only file names)
+      not filename.isascii() # non-ASCII chars (prefer ASCII-only file names)
       or not filename.isprintable() # unprintable chars like \n \r
       or '"' in filename # breaks the header
       or '\\' in filename # escapes char in header
     ):
-      await self.error(ValueError(f'invalid filename: {filename!r}'), HTTPStatus.INTERNAL_SERVER_ERROR_500)
+      await self.error(ValueError(f'invalid filename: {filename!r}'))
     headers = {**(headers or {})}
     headers['content-disposition'] = f'attachment; filename="{filename}"'
     content_type = mimetypes.guess_type(filename)[0]
@@ -227,14 +208,8 @@ class Request:
     response += b'\n' + body
 
     self.is_sent = True
-    self.writer.write(response)
 
-    try:
-      async with asyncio.timeout(WRITE_TIMEOUT):
-        await self.writer.drain()
-    except TimeoutError:
-      self.writer.transport.abort()
-      raise ConnectionError('client stopped reading') from None
-    self.writer.close()
+    await self.protocol.write(response)
+    self.protocol.transport.close()
 
     log.info(f'{self.method} {self.path} {status}')
