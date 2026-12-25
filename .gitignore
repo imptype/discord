@@ -33,6 +33,7 @@ pnpm-debug.log*
 .vercel/
 
 # Cloudflare
+config.yml
 .env
 .wrangler/
 .venv-workers/
