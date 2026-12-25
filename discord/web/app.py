@@ -2,6 +2,7 @@ import logging
 from ..ext import RouteMixin
 from ..core import AppBase
 from .server import serve
+from .request import RequestError
 from .interactions import interactions
 
 lazy import asyncio
@@ -36,19 +37,12 @@ class App(AppBase, RouteMixin):
       pass
 
   async def on_request(self, request):
-
-    # 1. Route the request otherwise it's a 404
-    try:
-      if route := self.routes.get(request.path):
-        await route(request)
-      else:
-        await request({'error': 'not found'}, HTTPStatus.NOT_FOUND_404)
-
-    # 2. Log unhandled exception or forgot to respond
-    except Exception:
-      log.exception(f'{request.method} {request.path} failed')
+    if route := self.routes.get(request.path):
+      await route(request)
+      if not request.has_responded:
+        raise RequestError(f'{request.path} in forgot to respond!')
     else:
-      if not request.is_sent:
-        log.error(f'{request.method} {request.path} forgot to respond')
-    if not request.is_sent:
-      await request({'error': 'internal server error'}, HTTPStatus.INTERNAL_SERVER_ERROR_500)
+      await request({'error': 'not found'}, HTTPStatus.NOT_FOUND_404)
+
+  async def on_request_error(self, request, error):
+    await request({'error': 'internal server error'}, HTTPStatus.INTERNAL_SERVER_ERROR_500, error = error)

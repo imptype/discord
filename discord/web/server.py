@@ -29,11 +29,13 @@ READ_HEADERS_TIMEOUT = 1 # seconds
 READ_BODY_TIMEOUT = 3 # seconds
 WRITE_TIMEOUT = 5 # seconds
 
-class HTTPProtocol(asyncio.Protocol):
+class HTTPServerConnection(asyncio.Protocol):
   def __init__(self, app):
     self.app = app
     self.buffer = bytearray()
     self.transport = cast(asyncio.Transport, None)
+    self.local = None
+    self.peer = None
     self.read_future = None
     self.write_future = None
     self.is_receive_eof = False
@@ -43,19 +45,33 @@ class HTTPProtocol(asyncio.Protocol):
   # Asyncio callbacks:
   def connection_made(self, transport):
     self.transport = transport
-    print(transport.get_extra_info('peername'))
+    self.local = '{}:{}'.format(*transport.get_extra_info('sockname'))
+
+    # Check peer is resolvable
+    peername = transport.get_extra_info('peername') # returns None if disconnected
+    if not peername:
+      self.log_recv(logging.WARNING, 'connection closed: no peername')
+      transport.abort()
+      return
+    self.peer = '{}:{}'.format(*peername)
 
     async def callback():
+      request = Request(self)
       try:
-        request = Request(self)
-        try:
-          request.method, request.path = await self.read_first_line()
-        except RequestError as e:
-          await request.status(e.status) # no raise, app's callback did not start
+        request.method, request.path = await self.read_first_line()
+        await self.app.on_request(request)
+      except RequestError as error:
+        reason = error.reason or 'unhandled exception' # unrelated http protocol code
+        if error.is_connection_error or request.has_responded:
+          self.log_send(error.level, f'connection closed: {reason}', error.__cause__)
         else:
-          await self.app.on_request(request)
-      except ConnectionError as e: # no reply on connection error
-        log.info(f'connection error: {e}')
+          try: # attempt to make a response
+            if error.status_code == HTTPStatus.INTERNAL_SERVER_ERROR_500:
+              await self.app.on_request_error(request, error)
+            else:
+              await request(status = error.status_code, error = error)
+          except RequestError as disconnect:
+            self.log_send(error.level, f'connection closed: {disconnect.reason} while sending: {reason}', error.__cause__)
       finally:
         transport.close()
 
@@ -85,27 +101,41 @@ class HTTPProtocol(asyncio.Protocol):
     self.wake_waiter(self.write_future)
 
   # Helpers:
+  def log(self, arrow, level, text, exc_info = None):
+    text = ''.join(
+      char if char.isprintable() else '?' # check user input
+      for char in text
+    )
+    log.log(level, f'{self.local} {arrow} {self.peer or 'unknown'} - {text}', exc_info = exc_info)
+
+  def log_send(self, level, text, exc_info = None):
+    self.log('->', level, text, exc_info)
+
+  def log_recv(self, level, text):
+    self.log('<-', level, text)
+
   def wake_waiter(self, future):
     if future and not future.done():
       future.set_result(None)
 
-  async def read_until(self, check, size, timeout, overflow_status = None):
+  async def read_until(self, name, check, size, timeout, overflow_status = None):
     try:
       async with asyncio.timeout(timeout):
         while not check():
           if len(self.buffer) > size:
-            raise RequestError(overflow_status)
+            raise RequestError(f'{name} too large', overflow_status)
           if self.is_receive_eof:
-            raise ConnectionError('client stopped sending')
+            raise RequestError(f'client stopped sending {name}', is_connection_error = True)
           self.transport.resume_reading()
           self.read_future = self.app.loop.create_future()
           await self.read_future
     except TimeoutError:
-      raise RequestError(HTTPStatus.REQUEST_TIMEOUT_408) from None
+      raise RequestError(f'timed out reading {name}', HTTPStatus.REQUEST_TIMEOUT_408) from None
 
   # Public API:
   async def read_first_line(self):
     await self.read_until(
+      'first line',
       lambda: b'\r\n' in self.buffer,
       MAX_FIRST_LINE_SIZE,
       READ_FIRST_LINE_TIMEOUT,
@@ -114,17 +144,22 @@ class HTTPProtocol(asyncio.Protocol):
 
     end = self.buffer.find(b'\r\n')
     try:
-      method, path = self.buffer[:end].decode().split()[:2]
+      line = self.buffer[:end].decode()
+      method, path = line.split()[:2]
     except ValueError:
-      raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
+      raise RequestError('malformed first line', HTTPStatus.BAD_REQUEST_400) from None
 
     # cut up to the \r\n, 'POST /interactions HTTP/1.1\r\n' -> '\r\n'
     # because for no headers \r\n\r\n would be on first line
     del self.buffer[:end]
+
+    self.log_recv(logging.INFO, line)
+    self.log_recv(logging.DEBUG, 'read first line')
     return method, path
 
   async def read_headers(self):
     await self.read_until(
+      'headers',
       lambda: b'\r\n\r\n' in self.buffer,
       MAX_HEADERS_SIZE,
       READ_HEADERS_TIMEOUT,
@@ -141,18 +176,22 @@ class HTTPProtocol(asyncio.Protocol):
         k, v = line.split(':', 1) # ['Content-Type', ' application/json']
         headers[k.lower()] = v.strip() # {'content-type': 'application/json'}
     except ValueError:
-      raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
+      raise RequestError('malformed headers', HTTPStatus.BAD_REQUEST_400) from None
+
+    self.log_recv(logging.DEBUG, 'read headers')
     return headers
 
   async def read_body(self, length): # size check is in request.py's body()
-    await self.read_until(lambda: len(self.buffer) >= length, length, READ_BODY_TIMEOUT)
+    await self.read_until('body', lambda: len(self.buffer) >= length, length, READ_BODY_TIMEOUT)
     data = bytes(self.buffer[:length])
     del self.buffer[:length]
+
+    self.log_recv(logging.DEBUG, 'read body')
     return data
 
   async def write(self, data):
     if self.transport.is_closing():
-      raise ConnectionError('client closed the connection')
+      raise RequestError('client closed before writing', is_connection_error = True)
     self.transport.write(data)
     if self.is_writing_paused:
       self.write_future = self.app.loop.create_future()
@@ -161,14 +200,14 @@ class HTTPProtocol(asyncio.Protocol):
           await self.write_future
       except TimeoutError:
         self.transport.abort()
-        raise ConnectionError('client stopped reading') from None
+        raise RequestError('client stopped reading', is_connection_error = True) from None
       if self.is_connection_lost:
-        raise ConnectionError('client closed while writing')
+        raise RequestError('client closed while writing', is_connection_error = True)
 
 async def serve(app, host, port):
   async with app:
     loop = asyncio.get_running_loop()
-    server = await loop.create_server(lambda: HTTPProtocol(app), host, port)
+    server = await loop.create_server(lambda: HTTPServerConnection(app), host, port)
     async with server:
       log.info(f'listening on {host}:{port}')
       await server.serve_forever()

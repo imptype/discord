@@ -27,24 +27,26 @@ Writing shortcuts:
   await request.no_content() # status 204
 """
 
-import logging
 from ..rest import HTTPStatus
 from ..models.params import Payload
 
 lazy import json
 lazy import asyncio
+lazy import logging
 lazy import mimetypes
 lazy from pathlib import Path
 lazy from urllib.parse import quote
 
-log = logging.getLogger(__name__)
-
 MAX_BODY_SIZE = 1024 * 1024 # 1 MiB, can be configured in body()
 
-class RequestError(Exception): # raised when the incoming request is bad, not the app's fault
-  def __init__(self, status):
-    super().__init__(status)
-    self.status = status
+class RequestError(Exception):
+  def __init__(self, reason, status_code = HTTPStatus.INTERNAL_SERVER_ERROR_500, is_connection_error = False):
+    super().__init__(reason)
+    self.reason = reason
+    self.status_code = status_code
+    self.is_connection_error = is_connection_error
+    is_protocol_error = status_code != HTTPStatus.INTERNAL_SERVER_ERROR_500 or is_connection_error
+    self.level = logging.WARNING if is_protocol_error else logging.ERROR
 
 class Request:
   def __init__(self, protocol):
@@ -58,33 +60,25 @@ class Request:
     # Set when using read/respond operations
     self.is_headers_read = False
     self.is_body_read = False
-    self.is_sent = False
+    self.has_responded = False
 
     # Set by headers() for body() without caching headers
     self.content_length = 0
     self.has_transfer_encoding = False
 
-  async def error(self, exception, status = HTTPStatus.INTERNAL_SERVER_ERROR_500):
-    if not self.is_sent: # if they respond first then read later
-      await self(status = status)
-    raise exception
-
   # Reading:
   async def headers(self):
     if self.is_headers_read:
-      raise ValueError('headers was already read')
+      raise RequestError('headers was already read')
     self.is_headers_read = True
 
+    headers = await self.protocol.read_headers()
     try:
-      headers = await self.protocol.read_headers()
-      try:
-        self.content_length = int(headers.get('content-length', 0))
-      except ValueError:
-        raise RequestError(HTTPStatus.BAD_REQUEST_400) from None
-      if self.content_length < 0:
-        raise RequestError(HTTPStatus.BAD_REQUEST_400)
-    except RequestError as e:
-      await self.error(e, e.status)
+      self.content_length = int(headers.get('content-length', 0))
+    except ValueError:
+      raise RequestError('invalid content-length', HTTPStatus.BAD_REQUEST_400) from None
+    if self.content_length < 0:
+      raise RequestError('negative content-length', HTTPStatus.BAD_REQUEST_400)
 
     self.has_transfer_encoding = 'transfer-encoding' in headers
     return headers
@@ -93,18 +87,15 @@ class Request:
     if not self.is_headers_read: # if they don't need headers and just did .body() first
       await self.headers()
     if self.is_body_read:
-      await self.error(ValueError('body was already read'))
+      raise RequestError('body was already read')
     self.is_body_read = True
 
     if self.has_transfer_encoding: # TODO: support tranfer encoding
-      await self.error(NotImplementedError('transfer-encoding not supported'), HTTPStatus.NOT_IMPLEMENTED_501)
+      raise RequestError('transfer-encoding not supported', HTTPStatus.NOT_IMPLEMENTED_501)
     if self.content_length > max_size:
-      await self.error(OverflowError('request body too large'), HTTPStatus.CONTENT_TOO_LARGE_413)
+      raise RequestError('request body too large', HTTPStatus.CONTENT_TOO_LARGE_413)
 
-    try:
-      return await self.protocol.read_body(self.content_length)
-    except RequestError as e:
-      await self.error(e, e.status)
+    return await self.protocol.read_body(self.content_length)
 
   async def read_both(self):
     return await self.headers(), await self.body()
@@ -160,7 +151,7 @@ class Request:
       or '"' in filename # breaks the header
       or '\\' in filename # escapes char in header
     ):
-      await self.error(ValueError(f'invalid filename: {filename!r}'))
+      raise RequestError(f'invalid filename: {filename!r}')
     headers = {**(headers or {})}
     headers['content-disposition'] = f'attachment; filename="{filename}"'
     content_type = mimetypes.guess_type(filename)[0]
@@ -173,9 +164,9 @@ class Request:
     await self.status(HTTPStatus.NO_CONTENT_204, headers)
 
   # Writing:
-  async def __call__(self, obj = None, status = HTTPStatus.OK_200, headers = None, content_type = None):
-    if self.is_sent:
-      raise RuntimeError('response was already sent')
+  async def __call__(self, obj = None, status = HTTPStatus.OK_200, headers = None, content_type = None, error = None):
+    if self.has_responded:
+      raise RequestError('the HTTP response was already sent')
 
     match obj:
       case Payload(): # internally Payload resolves to either json or multipart
@@ -193,7 +184,7 @@ class Request:
       case None:
         body = b''
       case _:
-        await self.error(TypeError(f'unsupported response body: {type(obj).__name__}'))
+        raise RequestError(f'unsupported response body: {type(obj).__name__}')
 
     status = HTTPStatus(status)
     response = (
@@ -206,7 +197,7 @@ class Request:
     # A 204 no content must not have a body, or content-length header.
     if status == HTTPStatus.NO_CONTENT_204:
       if body:
-        await self.error(ValueError('204 is not expecting a body'))
+        raise RequestError('204 is not expecting a body')
     else:
       response += f'content-length: {len(body)}\n'.encode()
 
@@ -214,14 +205,21 @@ class Request:
       for key, value in headers.items():
         key = key.lower()
         if key in ('content-length', 'content-type', 'connection'):
-          await self.error(ValueError(f'{key} cannot be set in headers'))
+          raise RequestError(f'{key} cannot be set in headers')
         response += f'{key}: {value}\n'.encode()
 
     response += b'\n' + body
 
-    self.is_sent = True
+    self.has_responded = True
 
     await self.protocol.write(response)
-    self.protocol.transport.close()
 
-    log.info(f'{self.method} {self.path} {status}')
+    # Log as an error message if an error is attached
+    level = logging.INFO
+    exc_info = None
+    text = f'HTTP/1.1 {status}'
+    if error:
+      level = error.level
+      exc_info = error.__cause__
+      text += f' ({error.reason})' # HTTP/1.1 413 Content Too Large (request body too large)
+    self.protocol.log_send(level, text, exc_info)
