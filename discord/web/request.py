@@ -24,6 +24,7 @@ Writing shortcuts:
   await request.file(path) # content type is guessed from the extension
   await request.download(bytes, filename) # browser saves it as a file
   await request.redirect(url) # status 302
+  await request.status(status) # status response shortcut
   await request.no_content() # status 204
 """
 
@@ -40,12 +41,12 @@ lazy from urllib.parse import quote
 MAX_BODY_SIZE = 1024 * 1024 # 1 MiB, can be configured in body()
 
 class RequestError(Exception):
-  def __init__(self, reason, status_code = HTTPStatus.INTERNAL_SERVER_ERROR_500, is_connection_error = False):
+  def __init__(self, reason, status = HTTPStatus.INTERNAL_SERVER_ERROR_500, is_connection_error = False):
     super().__init__(reason)
     self.reason = reason
-    self.status_code = status_code
+    self.status = status
     self.is_connection_error = is_connection_error
-    is_protocol_error = status_code != HTTPStatus.INTERNAL_SERVER_ERROR_500 or is_connection_error
+    is_protocol_error = status != HTTPStatus.INTERNAL_SERVER_ERROR_500 or is_connection_error
     self.level = logging.WARNING if is_protocol_error else logging.ERROR
 
 class Request:
@@ -53,7 +54,7 @@ class Request:
     self.protocol = protocol
     self.app = protocol.app
 
-    # Strings set after read_first_line is a success
+    # Strings set after parse_first_line is a success
     self.method = None
     self.path = None
 
@@ -70,17 +71,17 @@ class Request:
   async def headers(self):
     if self.is_headers_read:
       raise RequestError('headers was already read')
-    self.is_headers_read = True
-
     headers = await self.protocol.read_headers()
+    self.is_headers_read = True
     try:
       self.content_length = int(headers.get('content-length', 0))
     except ValueError:
       raise RequestError('invalid content-length', HTTPStatus.BAD_REQUEST_400) from None
     if self.content_length < 0:
       raise RequestError('negative content-length', HTTPStatus.BAD_REQUEST_400)
-
     self.has_transfer_encoding = 'transfer-encoding' in headers
+    if 'close' in headers.get('connection', '').lower(): # client close
+      self.protocol.keep_alive = False
     return headers
 
   async def body(self, max_size = MAX_BODY_SIZE):
@@ -88,14 +89,13 @@ class Request:
       await self.headers()
     if self.is_body_read:
       raise RequestError('body was already read')
-    self.is_body_read = True
-
     if self.has_transfer_encoding: # TODO: support tranfer encoding
       raise RequestError('transfer-encoding not supported', HTTPStatus.NOT_IMPLEMENTED_501)
     if self.content_length > max_size:
       raise RequestError('request body too large', HTTPStatus.CONTENT_TOO_LARGE_413)
-
-    return await self.protocol.read_body(self.content_length)
+    body = await self.protocol.read_body(self.content_length)
+    self.is_body_read = True
+    return body
 
   async def read_both(self):
     return await self.headers(), await self.body()
@@ -187,39 +187,48 @@ class Request:
         raise RequestError(f'unsupported response body: {type(obj).__name__}')
 
     status = HTTPStatus(status)
-    response = (
-      f'HTTP/1.1 {status}\n'
-      'connection: close\n' # TODO: try reuse connection
-    ).encode()
-    if content_type:
-      response += b'content-type: ' + content_type.encode() + b'\n'
+
+    response = f'HTTP/1.1 {status}\r\n'.encode()
+
+    # Add connection close header if the connection is closed.
+    if not self.protocol.keep_alive:
+      response += b'connection: close\r\n'
 
     # A 204 no content must not have a body, or content-length header.
     if status == HTTPStatus.NO_CONTENT_204:
       if body:
         raise RequestError('204 is not expecting a body')
     else:
-      response += f'content-length: {len(body)}\n'.encode()
+      response += f'content-length: {len(body)}\r\n'.encode()
+
+    if content_type:
+      response += b'content-type: ' + content_type.encode() + b'\r\n'
 
     if headers: # dict of {'key': 'value'}
       for key, value in headers.items():
         key = key.lower()
-        if key in ('content-length', 'content-type', 'connection'):
+        if key in ('connection', 'content-length', 'content-type'):
           raise RequestError(f'{key} cannot be set in headers')
-        response += f'{key}: {value}\n'.encode()
+        response += f'{key}: {value}\r\n'.encode()
+    response += b'\r\n'
 
-    response += b'\n' + body
-
-    self.has_responded = True
+    # HEAD method response should not add a body (auto removed for convenience of generic route responses)
+    if self.method != 'HEAD':
+      response += body
 
     await self.protocol.write(response)
+    self.has_responded = True
 
     # Log as an error message if an error is attached
     level = logging.INFO
     exc_info = None
-    text = f'HTTP/1.1 {status}'
-    if error:
+    text = f'{status}'
+    if isinstance(error, RequestError):
       level = error.level
       exc_info = error.__cause__
-      text += f' ({error.reason})' # HTTP/1.1 413 Content Too Large (request body too large)
-    self.protocol.log_send(level, text, exc_info)
+      text += f' ({error.reason})' # 413 Content Too Large (request body too large)
+    elif error:
+      level = logging.ERROR
+      exc_info = error
+      text += ' (unhandled exception)' # 500 Internal Server Error (unhandled exception)
+    self.protocol.log(level, text, exc_info)

@@ -40,7 +40,7 @@ class App(AppBase, RouteMixin):
     if route := self.routes.get(request.path):
       await route(request)
       if not request.has_responded:
-        raise RequestError(f'{request.path} in forgot to respond!')
+        raise RequestError('route forgot to respond')
     else:
       await request({'error': 'not found'}, HTTPStatus.NOT_FOUND_404)
 

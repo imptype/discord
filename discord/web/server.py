@@ -28,14 +28,16 @@ READ_FIRST_LINE_TIMEOUT = 1 # seconds
 READ_HEADERS_TIMEOUT = 1 # seconds
 READ_BODY_TIMEOUT = 3 # seconds
 WRITE_TIMEOUT = 5 # seconds
+KEEP_ALIVE_TIMEOUT = 5 # seconds
 
 class HTTPServerConnection(asyncio.Protocol):
   def __init__(self, app):
     self.app = app
     self.buffer = bytearray()
     self.transport = cast(asyncio.Transport, None)
-    self.local = None
     self.peer = None
+    self.current_request_prefix = ''
+    self.keep_alive = True
     self.read_future = None
     self.write_future = None
     self.is_receive_eof = False
@@ -45,33 +47,67 @@ class HTTPServerConnection(asyncio.Protocol):
   # Asyncio callbacks:
   def connection_made(self, transport):
     self.transport = transport
-    self.local = '{}:{}'.format(*transport.get_extra_info('sockname'))
 
     # Check peer is resolvable
     peername = transport.get_extra_info('peername') # returns None if disconnected
     if not peername:
-      self.log_recv(logging.WARNING, 'connection closed: no peername')
+      self.log(logging.WARNING, 'connection closed: no peername')
       transport.abort()
       return
     self.peer = '{}:{}'.format(*peername)
 
     async def callback():
-      request = Request(self)
       try:
-        request.method, request.path = await self.read_first_line()
-        await self.app.on_request(request)
-      except RequestError as error:
-        reason = error.reason or 'unhandled exception' # unrelated http protocol code
-        if error.is_connection_error or request.has_responded:
-          self.log_send(error.level, f'connection closed: {reason}', error.__cause__)
-        else:
-          try: # attempt to make a response
-            if error.status_code == HTTPStatus.INTERNAL_SERVER_ERROR_500:
-              await self.app.on_request_error(request, error)
+        while True:
+
+          # 1. Parse first line and give to app to route
+          request = Request(self)
+          try:
+            self.log(logging.DEBUG, 'reading first line...')
+            await self.parse_first_line(request)
+            self.log(logging.DEBUG, 'read first line')
+            await self.app.on_request(request)
+            if self.keep_alive: # flush after callback for connection reuse to work
+              if not request.is_headers_read:
+                await request.headers()
+              if not request.is_body_read:
+                await request.body()
+
+          # 2. On error, log as warning or error if not a protocol error, with traceback
+          except Exception as error:
+            self.keep_alive = False
+            if isinstance(error, RequestError):
+              reason = error.reason
+              level = error.level
+              status = error.status
+              is_connection_error = error.is_connection_error
+              exc_info = error.__cause__
             else:
-              await request(status = error.status_code, error = error)
-          except RequestError as disconnect:
-            self.log_send(error.level, f'connection closed: {disconnect.reason} while sending: {reason}', error.__cause__)
+              reason = 'unhandled exception'
+              level = logging.ERROR
+              status = HTTPStatus.INTERNAL_SERVER_ERROR_500
+              is_connection_error = False
+              exc_info = error
+            if is_connection_error or request.has_responded:
+              self.log(level, f'connection closed: {reason}', exc_info)
+            else:
+              try:
+                if status == HTTPStatus.INTERNAL_SERVER_ERROR_500:
+                  await self.app.on_request_error(request, error)
+                else:
+                  await request(status = status, error = error)
+              except RequestError as disconnect:
+                self.log(level, f'connection closed: {disconnect.reason} while sending: {reason}', exc_info)
+          self.current_request_prefix = ''
+
+          # 3. Close the connection if errored, client said close, or on timeout
+          if not self.keep_alive:
+            return self.log(logging.DEBUG, 'connection closed: client closed')
+          try:
+            await self.read_until('next request', lambda: self.buffer, 0, KEEP_ALIVE_TIMEOUT)
+          except RequestError as error:
+            return self.log(logging.DEBUG, f'connection closed: {error.reason}')
+          self.log(logging.DEBUG, 'connection resumed')
       finally:
         transport.close()
 
@@ -101,18 +137,13 @@ class HTTPServerConnection(asyncio.Protocol):
     self.wake_waiter(self.write_future)
 
   # Helpers:
-  def log(self, arrow, level, text, exc_info = None):
+  def log(self, level, text = '', exc_info = None):
+    text = f'{self.current_request_prefix} {text}'.lstrip() # 'POST /interactions' or '' prefix
     text = ''.join(
       char if char.isprintable() else '?' # check user input
       for char in text
     )
-    log.log(level, f'{self.local} {arrow} {self.peer or 'unknown'} - {text}', exc_info = exc_info)
-
-  def log_send(self, level, text, exc_info = None):
-    self.log('->', level, text, exc_info)
-
-  def log_recv(self, level, text):
-    self.log('<-', level, text)
+    log.log(level, f'{self.peer or 'unknown'} - {text}', exc_info = exc_info)
 
   def wake_waiter(self, future):
     if future and not future.done():
@@ -132,8 +163,7 @@ class HTTPServerConnection(asyncio.Protocol):
     except TimeoutError:
       raise RequestError(f'timed out reading {name}', HTTPStatus.REQUEST_TIMEOUT_408) from None
 
-  # Public API:
-  async def read_first_line(self):
+  async def parse_first_line(self, request):
     await self.read_until(
       'first line',
       lambda: b'\r\n' in self.buffer,
@@ -145,18 +175,20 @@ class HTTPServerConnection(asyncio.Protocol):
     end = self.buffer.find(b'\r\n')
     try:
       line = self.buffer[:end].decode()
-      method, path = line.split()[:2]
+      method, path, protocol = line.split()
     except ValueError:
       raise RequestError('malformed first line', HTTPStatus.BAD_REQUEST_400) from None
+
+    request.method, request.path = method, path
+    self.current_request_prefix = f'{method} {path}'
+    if protocol != 'HTTP/1.1':
+      raise RequestError('protocol not HTTP/1.1', HTTPStatus.BAD_REQUEST_400)
 
     # cut up to the \r\n, 'POST /interactions HTTP/1.1\r\n' -> '\r\n'
     # because for no headers \r\n\r\n would be on first line
     del self.buffer[:end]
 
-    self.log_recv(logging.INFO, line)
-    self.log_recv(logging.DEBUG, 'read first line')
-    return method, path
-
+  # Public API:
   async def read_headers(self):
     await self.read_until(
       'headers',
@@ -178,7 +210,7 @@ class HTTPServerConnection(asyncio.Protocol):
     except ValueError:
       raise RequestError('malformed headers', HTTPStatus.BAD_REQUEST_400) from None
 
-    self.log_recv(logging.DEBUG, 'read headers')
+    self.log(logging.DEBUG, 'read headers')
     return headers
 
   async def read_body(self, length): # size check is in request.py's body()
@@ -186,7 +218,7 @@ class HTTPServerConnection(asyncio.Protocol):
     data = bytes(self.buffer[:length])
     del self.buffer[:length]
 
-    self.log_recv(logging.DEBUG, 'read body')
+    self.log(logging.DEBUG, 'read body')
     return data
 
   async def write(self, data):
