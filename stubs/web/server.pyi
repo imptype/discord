@@ -1,10 +1,13 @@
 import asyncio
 from typing import Any
 
-class HTTPProtocol(asyncio.Protocol):
+class HTTPServerConnection(asyncio.Protocol):
   app: Any
   buffer: Any
   transport: asyncio.Transport
+  peer: Any
+  current_request_prefix: str
+  keep_alive: bool
   read_future: Any
   write_future: Any
   is_receive_eof: bool
@@ -25,11 +28,13 @@ class HTTPProtocol(asyncio.Protocol):
 
   def resume_writing(self) -> Any: ...
 
+  def log(self, level, text = ..., exc_info = ...) -> Any: ...
+
   def wake_waiter(self, future) -> Any: ...
 
-  async def read_until(self, check, size, timeout, overflow_status = ...) -> Any: ...
+  async def read_until(self, name, check, size, timeout, overflow_status = ...) -> Any: ...
 
-  async def read_first_line(self) -> Any: ...
+  async def parse_first_line(self, request) -> Any: ...
 
   async def read_headers(self) -> Any: ...
 

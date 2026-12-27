@@ -59,3 +59,15 @@ class App(AppBase, RouteMixin):
     Returns:
       TODO
     """
+
+  async def on_request_error(self, request, error) -> Any: # TODO
+    """
+    TODO
+
+    Args:
+      request: TODO
+      error: TODO
+
+    Returns:
+      TODO
+    """

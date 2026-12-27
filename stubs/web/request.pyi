@@ -5,17 +5,25 @@ class RequestError(Exception):
   TODO
 
   Attributes:
+    reason: TODO
     status: TODO
+    is_connection_error: TODO
+    level: TODO
   """
 
+  reason: Any # TODO
   status: Any
+  is_connection_error: Any # TODO
+  level: Any # TODO
 
-  def __init__(self, status) -> None: # TODO
+  def __init__(self, reason, status = ..., is_connection_error = ...) -> None: # TODO
     """
     TODO
 
     Args:
+      reason: TODO
       status: TODO
+      is_connection_error: TODO
     """
 
 class Request:
@@ -29,7 +37,7 @@ class Request:
     path: TODO
     is_headers_read: TODO
     is_body_read: TODO
-    is_sent: TODO
+    has_responded: TODO
     content_length: TODO
     has_transfer_encoding: TODO
   """
@@ -40,7 +48,7 @@ class Request:
   path: Any
   is_headers_read: bool
   is_body_read: bool
-  is_sent: bool
+  has_responded: bool
   content_length: int
   has_transfer_encoding: bool
 
@@ -50,18 +58,6 @@ class Request:
 
     Args:
       protocol: TODO
-    """
-
-  async def error(self, exception, status = ...) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      exception: TODO
-      status: TODO
-
-    Returns:
-      TODO
     """
 
   async def headers(self) -> Any:
@@ -297,7 +293,7 @@ class Request:
       TODO
     """
 
-  async def __call__(self, obj = ..., status = ..., headers = ..., content_type = ...) -> Any: # TODO
+  async def __call__(self, obj = ..., status = ..., headers = ..., content_type = ..., error = ...) -> Any: # TODO
     """
     TODO
 
@@ -306,6 +302,7 @@ class Request:
       status: TODO
       headers: TODO
       content_type: TODO
+      error: TODO
 
     Returns:
       TODO
