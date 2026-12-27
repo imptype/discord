@@ -1,13 +1,17 @@
 import logging
 from ..ext import post
 from ..core import InteractionType, ResponseType
+from .verify import verify_request
 
 lazy import json
+lazy import time
 lazy import asyncio
-lazy from ..deps import nacl
 lazy from ..rest import HTTPStatus
 
 log = logging.getLogger(__name__)
+
+MAX_TIMESTAMP_AGE = 3 # seconds
+seen_interaction_ids = set() # prevents processing duplicate interactions
 
 @post('/interactions')
 async def interactions(request):
@@ -20,16 +24,28 @@ async def interactions(request):
 
   # Validate the request is from Discord.
   headers, body = await request.read_both()
-  try:
-    app.verify_key.verify(
-      headers.get('x-signature-timestamp', '').encode() + body,
-      bytes.fromhex(headers.get('x-signature-ed25519', ''))
-    )
-  except nacl.exceptions.BadSignatureError, ValueError:
+  signature_timestamp = headers.get('x-signature-timestamp')
+  signature_ed25519 = headers.get('x-signature-ed25519')
+  if not verify_request(app.verify_key, signature_timestamp, signature_ed25519, body):
+    # log.warning(f'invalid signature, maybe you set the interactions endpoint URL on the wrong bot?') # discord occasionally tests invalid sigs
     return await request({'error': 'invalid signature'}, HTTPStatus.UNAUTHORIZED_401)
 
-  # Now handle the interaction! (The double futures lets us respond midway in the interaction's callback)
+  # Reject requests older than + 3 seconds of being created at.
+  age = time.time() - int(signature_timestamp)
+  if not 0 <= age <= MAX_TIMESTAMP_AGE:
+    log.warning(f'ignoring stale interaction (age: {age:.2f}s), maybe your clock is desynced?')
+    return await request({'error': 'stale request'}, HTTPStatus.UNAUTHORIZED_401)
+
+  # Reject if the interaction is a duplicate.
   payload = json.loads(body)
+  interaction_id = int(payload['id'])
+  if interaction_id in seen_interaction_ids:
+    log.warning(f'ignoring duplicate interaction (id: {interaction_id})')
+    return await request({'error': 'duplicate request'}, HTTPStatus.CONFLICT_409)
+  seen_interaction_ids.add(interaction_id)
+  app.loop.call_later(MAX_TIMESTAMP_AGE - age, seen_interaction_ids.discard, interaction_id)
+
+  # Now handle the interaction! (The double futures lets us respond midway in the interaction's callback)
   response_ack_future = app.loop.create_future()
   try:
     match kind := payload['type']:
@@ -47,7 +63,6 @@ async def interactions(request):
         log.error(f'unsupported interaction type: {kind!r}')
         return await request({'error': 'unsupported interaction type'}, HTTPStatus.NOT_IMPLEMENTED_501)
 
-    interaction_id = int(payload['id'])
     response_future = app.loop.create_future()
     app.pending_interactions[interaction_id] = (response_future, response_ack_future)
     task = app.spawn(coro(payload, is_from_http = True))

@@ -2,11 +2,11 @@ import logging
 from ..ext import RouteMixin
 from ..core import AppBase
 from .server import serve
+from .verify import make_verify_key
 from .request import RequestError
 from .interactions import interactions
 
 lazy import asyncio
-lazy from ..deps import nacl
 lazy from ..rest import HTTPStatus
 
 log = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ class App(AppBase, RouteMixin):
     if not public_key and not token:
       raise ValueError('Expecting at least a public_key or a token param (which fetches public_key internally)')
     super().__init__(token, application_id, reload, ipc = ipc)
-    self.verify_key = nacl.signing.VerifyKey(bytes.fromhex(public_key)) if public_key else None # None = fetched on startup
+    self.verify_key = make_verify_key(public_key) if public_key else None # None = fetched on startup
     self.pending_interactions = {} # {interaction id: (response_future, response_ack_future)}
     self.add_routes(interactions)
 
@@ -26,7 +26,7 @@ class App(AppBase, RouteMixin):
     data = await super().fetch(is_startup)
     public_key = data['verify_key']
     if not self.verify_key:
-      self.verify_key = nacl.signing.VerifyKey(bytes.fromhex(public_key))
+      self.verify_key = make_verify_key(public_key)
       log.info(f'set public key: {public_key}')
     return data
 

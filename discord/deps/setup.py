@@ -4,7 +4,7 @@ lazy from importlib import import_module
 
 log = logging.getLogger(__name__)
 
-LIBRARIES = {'aiohttp', 'nacl'}
+LIBRARIES = {'aiohttp'}
 
 def load(module):
 
@@ -24,11 +24,6 @@ def load(module):
     # If the package does not exist, fall back to our version.
     log.info(f'using built-in {module}')
     return import_module(f'._{module}', __package__)
-
-  # For PyNaCl, import the submodules. Our built-in version uses SimpleNamespace.
-  if module == 'nacl':
-    import_module('nacl.signing')
-    import_module('nacl.exceptions')
 
   # Expects real dependencies to have .__version__ attribute on them.
   log.info(f'using {module} v{getattr(result, '__version__', '?')}')
