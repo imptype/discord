@@ -4,6 +4,7 @@ from ..models import Payload
 from .api import API
 from .enums import HTTPStatus
 from .route import Route
+from .client import HTTPClient
 from .ratelimit import Ratelimiter, SYNC_RATELIMITER
 
 lazy import json
@@ -14,11 +15,10 @@ lazy import urllib.error
 lazy import urllib.parse
 lazy import urllib.request
 lazy from typing import Any
-lazy from ..deps import aiohttp
 
 log = logging.getLogger(__name__)
 
-URL = 'https://discord.com/api/v10'
+BASE_URL = 'https://discord.com/api/v10'
 USER_AGENT = f'DiscordBot ({__url__}, v{__version__})'
 
 MAX_RETRIES = 5 # max attempts per request
@@ -31,29 +31,7 @@ RETRY_STATUS = {
   HTTPStatus.CLOUDFLARE_TIMEOUT_524
 }
 
-class Response:
-  def __init__(self, status, headers, content):
-    self.status = status
-    self.headers = headers
-    self.content = content
-
-def sync_request(route, params, headers, data):
-  url = f'{URL}{route.path}'
-  if params:
-    url += f'?{urllib.parse.urlencode(params)}'
-  request = urllib.request.Request(url, data = data, headers = headers, method = route.method)
-  try:
-    with urllib.request.urlopen(request, timeout = REQUEST_TIMEOUT) as response:
-      return Response(response.status, response.headers, response.read())
-  except urllib.error.HTTPError as error: # urllib raises on 4xx/5xx unlike aiohttp
-    return Response(error.code, error.headers, error.read())
-
-async def async_request(session, route, params, headers, data):
-  timeout = aiohttp.ClientTimeout(total = REQUEST_TIMEOUT)
-  async with session.request(route.method, f'{URL}{route.path}', params = params, headers = headers, data = data, timeout = timeout) as response:
-    return Response(response.status, response.headers, await response.read())
-
-class HTTPClient(API):
+class DiscordHTTPClient(API):
   def __init__(self, token = None, application_id = None, use_sync = False):
     super().__init__()
     self.token = token
@@ -65,14 +43,14 @@ class HTTPClient(API):
   @classmethod
   def implicit(cls): # init without context manager, for standalone async Webhooks
     self = cls()
-    self.session = aiohttp.ClientSession()
+    self.client = HTTPClient()
     loop = asyncio.get_running_loop()
     self.ratelimiter.loop = loop # ty: ignore[invalid-assignment] # should exist in async
     async def cleanup(): # closes as cancelled at the end of asyncio.run()
       try:
         await loop.create_future()
       finally:
-        await self.session.close()
+        await self.client.close()
     self.cleanup_task = asyncio.create_task(cleanup())
     return self
 
@@ -86,9 +64,17 @@ class HTTPClient(API):
     **params: Any
   ):
 
-    # 1. Prepare the request headers and body
+    # 1. Prepare the URL with ?query string, drop None values and make bools lowercase
+    params = {
+      k: str(v).lower() if isinstance(v, bool) else v
+      for k, v in params.items() if v is not None
+    }
+    url = f'{BASE_URL}{route.path}' # show url without query string in logs
+    full_url = f'{url}?{urllib.parse.urlencode(params)}' if params else url
+
+    # 2. Prepare the request headers and body
     headers = {'User-Agent': USER_AGENT}
-    auth = None # used for IPC, hashes this string to make a auth_id
+    auth = None # used for IPC, hashes this string to make the auth_id
     if isinstance(authorize, str):
       auth = headers['Authorization'] = authorize # supports 'Bearer <token>' string
     elif authorize:
@@ -102,25 +88,25 @@ class HTTPClient(API):
       headers['Content-Type'] = 'application/json'
       data = json.dumps(body).encode() # bytes, so retries can reuse it
 
-    # 2. Prepare query string, drop None values and make bools lowercase (aiohttp type errors)
-    params = {
-      k: str(v).lower() if isinstance(v, bool) else v
-      for k, v in params.items() if v is not None
-    }
-
     # 3. Make the request
-    url = f'{URL}{route.path}' # for logging only, no query string
     for tries in range(MAX_RETRIES):
 
-      # 3.1. Do the actual request with urrlib or aiohttp
+      # 3.1. Do the actual request with urllib (sync) or .client/HTTPClient (async)
       is_last_try = tries == MAX_RETRIES - 1
       try:
         async with self.ratelimiter(route, auth, body) as token: # suspends
           if self.use_sync: # used by SyncWebhook
-            response = sync_request(route, params, headers, data)
+            request = urllib.request.Request(full_url, data = data, headers = headers, method = route.method)
+            try:
+              with urllib.request.urlopen(request, timeout = REQUEST_TIMEOUT) as response:
+                status, response_headers, response_body = response.status, response.headers, response.read()
+            except urllib.error.HTTPError as error: # urllib raises on 4xx/5xx
+              status, response_headers, response_body = error.code, error.headers, error.read()
           else:
-            response = await async_request(self.session, route, params, headers, data)
-          self.ratelimiter.update(route, token, response) # updates state
+            async with self.client.request(route.method, full_url, headers, data, timeout = REQUEST_TIMEOUT) as response:
+              response_headers, response_body = await response.read_both()
+              status = response.status
+          self.ratelimiter.update(route, token, status, response_headers, response_body) # updates state
 
       # 3.2. If OSError, raise, unless it's a 'connection reset by peer' then retry until retries exceeded
       except OSError as error:
@@ -133,23 +119,23 @@ class HTTPClient(API):
       else:
 
         # 3.3.1. Handle 429s (already handled via ratelimiter in ratelimit.py)
-        if response.status == HTTPStatus.TOO_MANY_REQUESTS_429:
+        if status == HTTPStatus.TOO_MANY_REQUESTS_429:
           delay = 0 # retry loop immediately, it'll wait in the "async with" part
 
         # 3.3.2. Handle a code that isn't 429 but should be retried
-        elif response.status in RETRY_STATUS:
+        elif status in RETRY_STATUS:
           delay = 1 + tries * 2
           if not is_last_try:
-            log.info(f'{response.status} (attempt {tries + 1}/{MAX_RETRIES}, retry in {delay:.1f}s) {route.method} {url}')
+            log.info(f'{status} (attempt {tries + 1}/{MAX_RETRIES}, retry in {delay:.1f}s) {route.method} {url}')
 
         # 3.3.3. Handle other codes, like 200 success, exit the loop
         else:
-          log.debug(f'{response.status} {route.method} {url}')
+          log.debug(f'{status} {route.method} {url}')
           break
 
       # 3.4. Sleep if retrying
       if is_last_try:
-        log.error(f'{response.status} {route.method} (retries exhausted) {url}')
+        log.error(f'{status} {route.method} (retries exhausted) {url}')
         break
       elif delay:
         if self.use_sync:
@@ -158,16 +144,16 @@ class HTTPClient(API):
           await asyncio.sleep(delay)
 
     # 4. Return the response
-    if response.status >= 400: # TODO: raise a custom error from error.py to .status it too (check 429s etc)
-      raise ValueError(f'HTTP {response.status}: {response.content.decode()}')
-    elif response.status == HTTPStatus.NO_CONTENT_204:
+    if status >= 400: # TODO: raise a custom error from error.py to .status it too (check 429s etc)
+      raise ValueError(f'HTTP {status}: {response_body.decode()}')
+    elif status == HTTPStatus.NO_CONTENT_204:
       return None
     else:
-      return json.loads(response.content)
+      return json.loads(response_body)
 
   async def __aenter__(self):
-    self.session = aiohttp.ClientSession()
+    self.client = HTTPClient()
     return self
 
   async def __aexit__(self, *exc_info):
-    await self.session.close()
+    await self.client.close()

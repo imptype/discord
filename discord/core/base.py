@@ -6,14 +6,14 @@ from .factory import ModelFactory
 from .component import ComponentMixin
 
 lazy import asyncio
-lazy from ..rest import HTTPClient
+lazy from ..rest import DiscordHTTPClient
 
 log = logging.getLogger(__name__)
 
 class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, TypingMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
   def __init__(self, token = None, application_id = None, reload = False, ipc = None):
     log.info(f'using {__title__} v{__version__}')
-    super().__init__(http = HTTPClient(token, application_id), reload = reload, ipc = ipc)
+    super().__init__(http = DiscordHTTPClient(token, application_id), reload = reload, ipc = ipc)
     self.lifespan_handlers[Lifespan(self.task_lifespan)] = None
     self.lifespan_handlers[Lifespan(self.typing_lifespan)] = None
     self.model = ModelFactory(self)

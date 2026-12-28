@@ -1,5 +1,5 @@
 """
-server.py - Minimal implementation for parsing incoming HTTP requests.
+server.py - Minimal implementation for parsing incoming HTTP/1.1 requests.
 
 Expecting this format:
 ```

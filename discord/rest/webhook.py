@@ -1,12 +1,12 @@
 from ..abc import PartialModel, wrap_sync, MISSING
 from ..models import Message, edit_params, send_params, RESPONSE_MESSAGE_FLAGS
-from .http import HTTPClient
+from .http import DiscordHTTPClient
 
 class BaseWebhook(PartialModel):
   def __init__(self, webhook_id, token = None, app = None, http = None):
     super().__init__(app, webhook_id)
     self.token = token
-    self.http = http or (app.http if app else HTTPClient.implicit())
+    self.http = http or (app.http if app else DiscordHTTPClient.implicit())
 
   def require_token(self):
     if not self.token:
@@ -116,7 +116,7 @@ class FollowupWebhook(BaseWebhook):
 
 class SyncWebhook(BaseWebhook):
   def __init__(self, webhook_id, token = None):
-    super().__init__(webhook_id, token, http = HTTPClient(use_sync = True))
+    super().__init__(webhook_id, token, http = DiscordHTTPClient(use_sync = True))
 
   send = wrap_sync(PartialWebhook.send)
   fetch = wrap_sync(PartialWebhook.fetch)

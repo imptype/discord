@@ -723,7 +723,7 @@ def bound_names(tree):
   return names
 
 def render(members, source_tree, old_text):
-  """returns (stub text, names that need an import by hand, third party modules the stub imports)"""
+  """returns (stub text, names that need an import by hand)"""
   old_tree, old_lines = None, []
   if old_text is not None:
     try:
@@ -758,8 +758,7 @@ def render(members, source_tree, old_text):
       unresolved.append(name)
   imports = sorted(lines, key = lambda line: (line.startswith('from .'), line.startswith('from '), len(line), line))
   out = [*imports, '', *body] if imports and body else [*imports, *body]
-  third_party = sorted({line.split()[1].split('.')[0] for line in lines if not line.startswith('from .')} - set(sys.stdlib_module_names))
-  return fix_imports('\n'.join(out) + '\n'), unresolved, third_party
+  return fix_imports('\n'.join(out) + '\n'), unresolved
 
 # ----- main
 
@@ -814,10 +813,9 @@ def main():
       continue
     stub_path = STUBS_DIR / path.relative_to(PACKAGE).with_suffix('.pyi')
     old_text = stub_path.read_text(encoding = 'utf-8') if stub_path.exists() else None
-    text, unresolved, third_party = render(members, trees[path], old_text)
+    text, unresolved = render(members, trees[path], old_text)
     wanted[stub_path] = text
     notes += [f'{rel(stub_path)}: needs an import for {n!r} but the source has none, add one by hand' for n in unresolved]
-    notes += [f'{rel(stub_path)}: imports third party {n!r}, which fails type checking when it is not installed, use ..deps instead' for n in third_party]
 
   changes = []  # (stub path, old text or None, new text or None for delete)
   for stub_path, text in wanted.items():

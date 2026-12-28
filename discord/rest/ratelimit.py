@@ -33,7 +33,7 @@ Bucket key:
 
 Webhooks:
 - Webhooks can be "clientless" if you don't pass an App in init. When you do this, it creates its own
-  HTTPClient (aiohttp session via implicit()), and a bucket Ratelimiter instance, so it's recommended 
+  DiscordHTTPClient (with its own HTTPClient, via implicit()), and a bucket Ratelimiter instance, so it's recommended 
   to pass in an App when you define webhooks if you can, like discord.Webhook(app = app).
 
 Sync ratelimiting:
@@ -551,22 +551,21 @@ class BaseRatelimiter:
       bucket = self.buckets[(auth_id, key)] = self.create_bucket(auth_id, key)
     return bucket
 
-  def update(self, route, token, response): # learn from a response while its token is still out: the bucket hash and state from its headers, and the block from a 429. Everything learned goes out in the same batch as the token's release. The identity and the global limiter both come off the token, they were fixed by __call__(). A Cloudflare 429 (no Via header) is not ours to handle, it raises
+  def update(self, route, token, status, headers, body): # learn from a response while its token is still out: the bucket hash and state from its headers, and the block from a 429. Everything learned goes out in the same batch as the token's release. The identity and the global limiter both come off the token, they were fixed by __call__(). A Cloudflare 429 (no Via header) is not ours to handle, it raises
     bucket = token.bucket
-    status, headers = response.status, response.headers
-    name = headers.get('X-Ratelimit-Bucket')
+    name = headers.get('x-ratelimit-bucket')
 
     # 1. A 429: Retry-After is the only clock used, a bucket block also covers sub and shared ratelimits
     if status == HTTPStatus.TOO_MANY_REQUESTS_429:
-      if 'Via' not in headers: # give up on cloudflare 429, it's either a ban with a long wait (1015) or limits exceeded (1025)
+      if 'via' not in headers: # give up on cloudflare 429, it's either a ban with a long wait (1015) or limits exceeded (1025)
         log.error(f'429 {route.method} (cloudflare) {route.path}')
-        raise ValueError(f'HTTP 429 (Cloudflare): {response.content.decode()[:200]}')
+        raise ValueError(f'HTTP 429 (Cloudflare): {body.decode()[:200]}')
       if name: # its numbers are a penalty and the block below wipes the bucket anyway, so only its hash is learned
         self.on_hash(token, route, name)
-      error_data = json.loads(response.content)
+      error_data = json.loads(body)
       retry_after = float(error_data['retry_after'])
       is_global = error_data.get('global', False)
-      scope = headers['X-RateLimit-Scope'] # user/shared/global
+      scope = headers['x-ratelimit-scope'] # user/shared/global
       log.warning(f'429 ({scope}) {route.method} {route.path}')
       until = self.now() + retry_after
       if is_global or scope == 'global':
@@ -580,7 +579,7 @@ class BaseRatelimiter:
 
     # 2. Any other response with ratelimit headers: learn the bucket hash and state
     elif name:
-      state = (int(headers['X-Ratelimit-Limit']), int(headers['X-Ratelimit-Remaining']), float(headers['X-Ratelimit-Reset-After']))
+      state = (int(headers['x-ratelimit-limit']), int(headers['x-ratelimit-remaining']), float(headers['x-ratelimit-reset-after']))
       if bucket.update(token, *state):
         self.on_hash(token, route, name)
         token.emit('bucket', bucket.key, state) # the response's own numbers, bucket.remaining is stale while probing
@@ -617,7 +616,7 @@ class BaseRatelimiter:
       token.finish(refunded = not token.is_sent and not bucket.is_one_shot)
 
 class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter, LoopMixin):
-  def __init__(self): # .loop is set by HTTPClient.implicit() or startup_lifespans()
+  def __init__(self): # .loop is set by DiscordHTTPClient.implicit() or startup_lifespans()
     super().__init__(Bucket, GlobalRatelimiter)
 
   def now(self):
@@ -640,9 +639,9 @@ class SyncRatelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
       bucket.waiters += 1
       return bucket
 
-  def update(self, route, token, response):
+  def update(self, route, token, status, headers, body):
     with self.condition:
-      super().update(route, token, response)
+      super().update(route, token, status, headers, body)
       self.condition.notify_all()
 
   def apply_remote(self, kind, auth_id, key, value):
