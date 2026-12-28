@@ -1,4 +1,4 @@
-# This code was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for more information).
+# This file was 99% AI-assisted (See the `AI_DISCLOSURE.md` file for more information).
 """
 verify.py - Ed25519 signature verification for HTTP interactions (RFC 8032).
 
