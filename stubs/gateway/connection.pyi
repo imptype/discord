@@ -1,6 +1,6 @@
 from enum import IntEnum
 from typing import Any
-from ..deps import aiohttp
+from ..rest.client import WebSocket
 
 class CloseCode(IntEnum):
   AUTHENTICATION_FAILED = ...
@@ -37,7 +37,7 @@ class Connection:
   masked_token: Any
   intents: Any
   on_event: Any
-  ws: aiohttp.ClientWebSocketResponse
+  ws: WebSocket
   sequence: Any
   last_beat: Any
 
