@@ -129,6 +129,7 @@ from .rest import HTTPStatus as HTTPStatus
 from .rest import SyncWebhook as SyncWebhook
 from .rest import PartialWebhook as PartialWebhook
 from .rest import FollowupWebhook as FollowupWebhook
+from .rest import DiscordHTTPClient as DiscordHTTPClient
 from .models import User as User
 from .models import Guild as Guild
 from .models import Member as Member

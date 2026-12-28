@@ -3,18 +3,9 @@ from ..models import Payload
 from .api import API
 from .route import Route
 
-class Response:
-  status: Any
-  headers: Any
-  content: Any
+USER_AGENT: Any
 
-  def __init__(self, status, headers, content) -> None: ...
-
-def sync_request(route, params, headers, data) -> Any: ...
-
-async def async_request(session, route, params, headers, data) -> Any: ...
-
-class HTTPClient(API):
+class DiscordHTTPClient(API):
   """
   TODO
 
