@@ -1,9 +1,9 @@
 from typing import Any
 from contextlib import AbstractContextManager
 from ..ext.broker import ParentBroker
-from ..rest.ratelimit import BaseToken
-from ..rest.ratelimit import BaseBucket
-from ..rest.ratelimit import BaseRatelimiter
+from ..net.ratelimit import BaseToken
+from ..net.ratelimit import BaseBucket
+from ..net.ratelimit import BaseRatelimiter
 
 class RemoteBroker(ParentBroker):
   use_bucket_cache: Any

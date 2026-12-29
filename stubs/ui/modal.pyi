@@ -233,3 +233,11 @@ class FileUpload(ModalInput):
     Returns:
       TODO
     """
+
+class ColorPicker(ModalInput):
+  default: Any
+  required: Any
+
+  def __init__(self, *, default = ..., required = ..., custom_id = ..., id = ...) -> None: ...
+
+  def to_json(self) -> Any: ...

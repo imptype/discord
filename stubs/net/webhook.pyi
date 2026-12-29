@@ -3,9 +3,9 @@ from ..abc import PartialModel
 
 class BaseWebhook(PartialModel):
   token: Any
-  http: Any
+  rest: Any
 
-  def __init__(self, webhook_id, token = ..., app = ..., http = ...) -> None: ...
+  def __init__(self, webhook_id, token = ..., app = ..., rest = ...) -> None: ...
 
   def require_token(self) -> Any: ...
 

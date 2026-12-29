@@ -3,7 +3,6 @@ from contextlib import AsyncExitStack
 from ..abc import LoopMixin
 from ..abc import BaseHandler
 from ..abc import RegistrarMixin
-from ..rest import DiscordHTTPClient
 
 class Lifespan(BaseHandler):
   """
@@ -24,20 +23,20 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
   TODO
 
   Attributes:
-    http: The app's DiscordHTTPClient.
+    rest: TODO
     ipc: TODO
     stack: TODO
     lifespan_handlers: TODO
     started_at: TODO
   """
 
-  http: DiscordHTTPClient
+  rest: Any # TODO
   ipc: Any # TODO
   stack: AsyncExitStack
   lifespan_handlers: Any # TODO
   started_at: Any # TODO
 
-  def __init__(self, *, http, ipc = ..., **kwargs) -> None: ... # TODO
+  def __init__(self, *, rest, ipc = ..., **kwargs) -> None: ... # TODO
 
   def lifespan(self, callback = ...) -> Any: # TODO
     """

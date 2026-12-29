@@ -5,7 +5,7 @@ from .route import Route
 
 USER_AGENT: Any
 
-class DiscordHTTPClient(API):
+class RESTClient(API):
   """
   TODO
 

@@ -13,6 +13,7 @@ from .modal import TextInput as TextInput
 from .modal import FileUpload as FileUpload
 from .modal import ModalInput as ModalInput
 from .modal import RadioGroup as RadioGroup
+from .modal import ColorPicker as ColorPicker
 from .modal import GroupOption as GroupOption
 from .modal import CheckboxGroup as CheckboxGroup
 from .button import Button as Button

@@ -1,6 +1,8 @@
-from .http import DiscordHTTPClient as DiscordHTTPClient
+from .rest import RESTClient as RESTClient
+from .rest import USER_AGENT as USER_AGENT
 from .enums import HTTPStatus as HTTPStatus
 from .route import Route as Route
+from .client import WebSocket as WebSocket
 from .client import HTTPClient as HTTPClient
 from .webhook import Webhook as Webhook
 from .webhook import SyncWebhook as SyncWebhook

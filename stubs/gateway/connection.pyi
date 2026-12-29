@@ -1,6 +1,6 @@
 from enum import IntEnum
 from typing import Any
-from ..rest.client import WebSocket
+from ..net import WebSocket
 
 class CloseCode(IntEnum):
   AUTHENTICATION_FAILED = ...
@@ -32,7 +32,7 @@ def try_log(level, func) -> Any: ...
 def format_debug(payload, redact = ...) -> Any: ...
 
 class Connection:
-  http: Any
+  rest: Any
   token: Any
   masked_token: Any
   intents: Any
@@ -41,7 +41,7 @@ class Connection:
   sequence: Any
   last_beat: Any
 
-  def __init__(self, http, token, intents, on_event) -> None: ...
+  def __init__(self, rest, token, intents, on_event) -> None: ...
 
   async def run(self) -> Any: ...
 

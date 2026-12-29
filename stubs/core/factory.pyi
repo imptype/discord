@@ -1,6 +1,6 @@
 from typing import Any
 
-class ModelHTTP:
+class ModelREST:
   app: Any
   model: Any
 
@@ -19,7 +19,7 @@ class ModelHTTP:
   async def webhook(self, webhook_id, token = ...) -> Any: ...
 
 class ModelFactory:
-  http: ModelHTTP
+  rest: ModelREST
   partial_guild: Any
   partial_channel: Any
   partial_user: Any
