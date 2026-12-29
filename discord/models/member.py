@@ -8,7 +8,7 @@ class PartialMember(PartialUser):
     self.guild = guild
 
   async def fetch(self):
-    return await self.app.model.http.member(self.id, self.guild)
+    return await self.app.model.rest.member(self.id, self.guild)
 
 class Member(User, PartialMember):
   def __init__(self, app, payload, *, author_payload = None, guild = None):

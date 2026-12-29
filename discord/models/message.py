@@ -15,7 +15,7 @@ class PartialMessage(ModelMessageable):
     self.channel = channel
 
   async def fetch(self):
-    return await self.app.model.http.message(self.id, self.channel)
+    return await self.app.model.rest.message(self.id, self.channel)
 
   async def edit(self, content = MISSING, *, embed = MISSING, embeds = MISSING, file = MISSING, files = MISSING, view = MISSING, components = MISSING, flags = MISSING):
     body = edit_params(content, app = self.app, embed = embed, embeds = embeds, file = file,

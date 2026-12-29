@@ -2,7 +2,7 @@ from ..abc import PartialModel
 
 class PartialGuild(PartialModel):
   async def fetch(self):
-    return await self.app.model.http.guild(self.id)
+    return await self.app.model.rest.guild(self.id)
 
 class Guild(PartialGuild):
   def __init__(self, app, payload):

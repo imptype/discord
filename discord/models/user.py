@@ -2,7 +2,7 @@ from .messageable import ModelMessageable
 
 class PartialUser(ModelMessageable):
   async def fetch(self):
-    return await self.app.model.http.user(self.id)
+    return await self.app.model.rest.user(self.id)
 
   async def create_dm(self):
     data = {'recipient_id': self.id}

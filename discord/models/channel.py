@@ -6,7 +6,7 @@ class PartialChannel(ModelMessageable):
     self.guild = guild
 
   async def fetch(self):
-    return await self.app.model.http.channel(self.id, self.guild)
+    return await self.app.model.rest.channel(self.id, self.guild)
 
   async def _get_channel(self):
     return self
