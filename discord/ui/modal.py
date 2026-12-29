@@ -118,3 +118,18 @@ class FileUpload(ModalInput):
       'required': self.required,
       'file_types': self.file_types
     })
+
+class ColorPicker(ModalInput):
+  def __init__(self, *, default = None, required = True, custom_id = None, id = None):
+    super().__init__(custom_id = custom_id, id = id)
+    self.default = default # either RGB int 0x000000 to 0xFFFFFF or discord.color reference
+    self.required = required
+
+  def to_json(self):
+    return clean({
+      'type': ComponentType.COLOR_PICKER,
+      'id': self.id,
+      'custom_id': self.custom_id,
+      'default': self.default,
+      'required': self.required
+    })

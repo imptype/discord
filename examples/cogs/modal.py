@@ -1,4 +1,5 @@
 import discord
+from discord.ui import ColorPicker
 
 class ModalCog(discord.Cog):
   def __init__(self, bot):
@@ -17,8 +18,8 @@ class ModalCog(discord.Cog):
     @discord.modal(title = 'Upload a file!') # alternate way to add components to modal
     async def upload_modal(interaction):
       attachment = interaction.result['file'][0]
-      async with interaction.app.http.session.get(attachment['url']) as response:
-        content = await response.read()
+      async with interaction.app.http.client.get(attachment['url']) as response:
+        content = await response.body()
       await interaction.response.send(file = discord.File(content, attachment['filename']))
     upload_modal.add_components(discord.Label(discord.FileUpload(max_values = 1, custom_id = 'file'), label = 'Choose a file'))
     await interaction.response.send_modal(upload_modal)
@@ -42,7 +43,16 @@ class ModalCog(discord.Cog):
 
   @discord.command.slash(name = 'persistentmodal2', description = 'ALT Opens a modal that can still submit after restarting')
   async def persistent_modal_command2(self, interaction):
-    await interaction.response.send_modal(self.persistent_modal)
+    await interaction.response.send_modal(self.instances['PersistentModal']) # refer to class instance
+
+  @discord.command.slash(name = 'color', description = 'Opens up a color picker modal')
+  async def color(self, interaction):
+    components = [discord.Label(ColorPicker(custom_id = 'color'), label = 'Pick a color')]
+    @discord.modal(title = 'Choose a color!', components = components)
+    async def color_modal(interaction):
+      value = interaction.result['color']
+      await interaction.response.send(f'#{value:06x}')
+    await interaction.response.send_modal(color_modal)
 
 async def setup(bot):
   await bot.add_cogs(ModalCog)

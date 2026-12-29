@@ -21,6 +21,7 @@ class ComponentType(IntEnum):
   RADIO_GROUP = 21
   CHECKBOX_GROUP = 22
   CHECKBOX = 23
+  COLOR_PICKER = 28
 
 class ButtonStyle(IntEnum):
   Primary = 1

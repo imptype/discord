@@ -2,7 +2,7 @@ from .file import File
 from .view import BaseView, LayoutView, View
 from .embed import Embed
 from .enums import ButtonStyle, ChannelType, ComponentType, SeparatorSpacing, TextInputStyle
-from .modal import Checkbox, CheckboxGroup, FileUpload, GroupOption, ModalInput, RadioGroup, TextInput
+from .modal import Checkbox, CheckboxGroup, ColorPicker, FileUpload, GroupOption, ModalInput, RadioGroup, TextInput
 from .button import Button, button
 from .layout import ActionRow, Container, Label, LayoutComponent, Section, Separator
 from .select import (
