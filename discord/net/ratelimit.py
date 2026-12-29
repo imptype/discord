@@ -33,7 +33,7 @@ Bucket key:
 
 Webhooks:
 - Webhooks can be "clientless" if you don't pass an App in init. When you do this, it creates its own
-  DiscordHTTPClient (with its own HTTPClient, via implicit()), and a bucket Ratelimiter instance, so it's recommended 
+  RESTClient (with its own HTTPClient, via implicit()), and a bucket Ratelimiter instance, so it's recommended 
   to pass in an App when you define webhooks if you can, like discord.Webhook(app = app).
 
 Sync ratelimiting:
@@ -616,7 +616,7 @@ class BaseRatelimiter:
       token.finish(refunded = not token.is_sent and not bucket.is_one_shot)
 
 class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter, LoopMixin):
-  def __init__(self): # .loop is set by DiscordHTTPClient.implicit() or startup_lifespans()
+  def __init__(self): # .loop is set by RESTClient.implicit() or startup_lifespans()
     super().__init__(Bucket, GlobalRatelimiter)
 
   def now(self):

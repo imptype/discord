@@ -18,7 +18,7 @@ class ModalCog(discord.Cog):
     @discord.modal(title = 'Upload a file!') # alternate way to add components to modal
     async def upload_modal(interaction):
       attachment = interaction.result['file'][0]
-      async with interaction.app.http.client.get(attachment['url']) as response:
+      async with interaction.app.rest.client.get(attachment['url']) as response:
         content = await response.body()
       await interaction.response.send(file = discord.File(content, attachment['filename']))
     upload_modal.add_components(discord.Label(discord.FileUpload(max_values = 1, custom_id = 'file'), label = 'Choose a file'))

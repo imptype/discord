@@ -27,7 +27,7 @@ class TypingLoop:
     # Only raise an error if entering the "with typing():" block errors,
     # like a permission error. Future errors are logged as a task exception.
     try:
-      await self.app.http.trigger_typing_indicator(self.channel_id)
+      await self.app.rest.trigger_typing_indicator(self.channel_id)
     except Exception as error:
       self.probe_future.set_exception(error)
       return
@@ -41,7 +41,7 @@ class TypingLoop:
         pass
       self.resume_event.clear()
       try:
-        await self.app.http.trigger_typing_indicator(self.channel_id)
+        await self.app.rest.trigger_typing_indicator(self.channel_id)
       except Exception:
         log.exception(f'typing indicator failed in channel {self.channel_id}')
 

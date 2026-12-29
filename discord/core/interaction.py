@@ -60,7 +60,7 @@ class OriginalInteractionMessage:
     self.app = interaction.app
 
   async def fetch(self):
-    data = await self.app.http.get_original_webhook_message(
+    data = await self.app.rest.get_original_webhook_message(
       self.interaction.application_id, self.interaction.token
     )
     return self.app.model.message(data)
@@ -68,14 +68,14 @@ class OriginalInteractionMessage:
   async def edit(self, content = MISSING, *, embed = MISSING, embeds = MISSING, file = MISSING, files = MISSING, view = MISSING, components = MISSING, flags = MISSING):
     body = edit_params(content, app = self.app, embed = embed, embeds = embeds, file = file,
       files = files, view = view, components = components, flags = flags)
-    data = await self.app.http.update_original_webhook_message(
+    data = await self.app.rest.update_original_webhook_message(
       self.interaction.application_id, self.interaction.token, body,
       with_components = True if 'components' in body.body else None
     )
     return self.app.model.message(data)
 
   async def delete(self):
-    await self.app.http.delete_original_webhook_message(
+    await self.app.rest.delete_original_webhook_message(
       self.interaction.application_id, self.interaction.token
     )
 

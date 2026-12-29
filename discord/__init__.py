@@ -25,8 +25,6 @@ from .models import (
 )
 
 lazy from .ipc import Redis, RedisBroker, SyncRedis
+lazy from .net import FollowupWebhook, HTTPClient, HTTPStatus, PartialWebhook, RESTClient, Route, SyncWebhook, Webhook
 lazy from .web import App, Request, RequestError
-lazy from .rest import (
-  DiscordHTTPClient, FollowupWebhook, HTTPClient, HTTPStatus, PartialWebhook, Route, SyncWebhook, Webhook
-)
 lazy from .gateway import Bot, Intents, event

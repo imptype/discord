@@ -21,7 +21,7 @@ class Bot(AppBase):
     super().__init__(token, application_id, reload, ipc = ipc)
     self.intents = intents
     self.prefix = prefix
-    self.connection = Connection(self.http, token, intents, self.on_event)
+    self.connection = Connection(self.rest, token, intents, self.on_event)
     self.event_handlers = {} # {gateway name: {Event: None}}
     self.command_handlers = {}
     self.registrars[Event] = (self.add_events, self.remove_events)
@@ -111,7 +111,7 @@ class Bot(AppBase):
     payload = data # what handlers receive, a model if one exists for the event
     match name:
       case 'READY':
-        self.http.application_id = data['application']['id']
+        self.rest.application_id = data['application']['id']
         is_first_ready = not self.ready_at
         self.ready_at = time.time()
         if is_first_ready:

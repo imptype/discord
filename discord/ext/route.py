@@ -24,7 +24,7 @@ Notes:
 
 from ..abc import Handler, RegistrarMixin
 
-lazy from ..rest import HTTPStatus
+lazy from ..net import HTTPStatus
 
 class Route(Handler):
   def __init__(self, callback = None, path = None, name = None, methods = None):

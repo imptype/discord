@@ -13,7 +13,7 @@ async def hello(interaction):
 
 @bot.event
 async def on_first_ready():
-  print('This runs on the first READY event, after `bot.http.application_id` is set.')
+  print('This runs on the first READY event, after `bot.rest.application_id` is set.')
   print('Uncomment to sync your interaction commands once:', bot.registry)
   # print(result := await bot.sync())
   # print(f'Synced {len(result)} commands!')

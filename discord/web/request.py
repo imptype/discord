@@ -28,7 +28,7 @@ Writing shortcuts:
   await request.no_content() # status 204
 """
 
-from ..rest import HTTPStatus
+from ..net import HTTPStatus
 from ..models.params import Payload
 
 lazy import json

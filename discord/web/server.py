@@ -17,7 +17,7 @@ import logging
 from .request import Request, RequestError
 
 lazy from typing import cast
-lazy from ..rest import HTTPStatus
+lazy from ..net import HTTPStatus
 
 log = logging.getLogger(__name__)
 

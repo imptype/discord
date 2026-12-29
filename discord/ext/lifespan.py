@@ -14,10 +14,10 @@ class Lifespan(BaseHandler): # recognized by Cog
     super().__init__(callback, name)
 
 class LifespanMixin(RegistrarMixin, LoopMixin):
-  def __init__(self, *, http, ipc = None, **kwargs):
+  def __init__(self, *, rest, ipc = None, **kwargs):
     super().__init__(**kwargs)
     self.registrars[Lifespan] = (self.add_lifespans, self.remove_lifespans)
-    self.http = http # made by AppBase, entered on startup
+    self.rest = rest # made by AppBase, entered on startup
     self.ipc = ipc # like discord.Redis, starts after http session
     self.stack = AsyncExitStack()
     self.lifespan_handlers = {} # {LifespanHandler: manager, or None if not running}, ordered
@@ -68,10 +68,10 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
     self.set_loop()
     self.started_at = time.time()
     try:
-      await self.stack.enter_async_context(self.http)
+      await self.stack.enter_async_context(self.rest)
       await self.fetch(is_startup = True) # will try fill if application id is missing
       if self.ipc:
-        await self.stack.enter_async_context(self.ipc(self.http.ratelimiter))
+        await self.stack.enter_async_context(self.ipc(self.rest.ratelimiter))
       for handler in list(self.lifespan_handlers):
         await self.enter_lifespan(handler)
     except BaseException: # base catches CTRL + C during startup, etc.

@@ -21,7 +21,7 @@ class Typing:
   def __await__(self):
     async def coro():
       channel = await self.messageable._get_channel()
-      await self.messageable.app.http.trigger_typing_indicator(channel.id)
+      await self.messageable.app.rest.trigger_typing_indicator(channel.id)
     return coro().__await__()
 
   async def __aenter__(self):
@@ -38,7 +38,7 @@ class Messageable(AppMixin):
     channel = await self._get_channel()
     body = send_params(content, app = self.app, embed = embed, embeds = embeds, file = file,
       files = files, view = view, components = components, flags = flags)
-    data = await self.app.http.create_message(channel.id, body)
+    data = await self.app.rest.create_message(channel.id, body)
 
     # A .send() cancels a typing immediately, so to avoid the visible pause as much as
     # possible, if still in a "with typing():" block, schedule a resume on next event loop

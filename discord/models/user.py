@@ -6,7 +6,7 @@ class PartialUser(ModelMessageable):
 
   async def create_dm(self):
     data = {'recipient_id': self.id}
-    return self.app.model.channel(await self.app.http.create_dm(data))
+    return self.app.model.channel(await self.app.rest.create_dm(data))
 
   async def _get_channel(self):
     return await self.create_dm()

@@ -1,12 +1,12 @@
 from ..abc import PartialModel, wrap_sync, MISSING
 from ..models import Message, edit_params, send_params, RESPONSE_MESSAGE_FLAGS
-from .http import DiscordHTTPClient
+from .rest import RESTClient
 
 class BaseWebhook(PartialModel):
-  def __init__(self, webhook_id, token = None, app = None, http = None):
+  def __init__(self, webhook_id, token = None, app = None, rest = None):
     super().__init__(app, webhook_id)
     self.token = token
-    self.http = http or (app.http if app else DiscordHTTPClient.implicit())
+    self.rest = rest or (app.rest if app else RESTClient.implicit())
 
   def require_token(self):
     if not self.token:
@@ -14,7 +14,7 @@ class BaseWebhook(PartialModel):
     return self.token
 
   async def fetch_message(self, message_id, *, thread_id = None):
-    data = await self.http.get_webhook_message(self.id, self.require_token(), message_id, thread_id = thread_id)
+    data = await self.rest.get_webhook_message(self.id, self.require_token(), message_id, thread_id = thread_id)
     return Message(self.app, data)
 
   async def edit_message(
@@ -24,7 +24,7 @@ class BaseWebhook(PartialModel):
     token = self.require_token()
     body = edit_params(content, app = self.app, embed = embed, embeds = embeds, file = file,
       files = files, view = view, components = components, flags = flags)
-    data = await self.http.update_webhook_message(
+    data = await self.rest.update_webhook_message(
       self.id, token, message_id, body,
       thread_id = thread_id,
       with_components = True if 'components' in body.body else None
@@ -32,14 +32,14 @@ class BaseWebhook(PartialModel):
     return Message(self.app, data)
 
   async def delete_message(self, message_id, *, thread_id = None):
-    await self.http.delete_webhook_message(self.id, self.require_token(), message_id, thread_id = thread_id)
+    await self.rest.delete_webhook_message(self.id, self.require_token(), message_id, thread_id = thread_id)
 
 class PartialWebhook(BaseWebhook):
   async def fetch(self):
     if self.token:
-      data = await self.http.get_webhook_by_token(self.id, self.token)
+      data = await self.rest.get_webhook_by_token(self.id, self.token)
     else:
-      data = await self.http.get_webhook(self.id)
+      data = await self.rest.get_webhook(self.id)
     return self.app.model.webhook(data) if self.app else data
 
   async def send(
@@ -53,7 +53,7 @@ class PartialWebhook(BaseWebhook):
       body.body['username'] = username
     if avatar_url is not None:
       body.body['avatar_url'] = avatar_url
-    data = await self.http.execute_webhook(
+    data = await self.rest.execute_webhook(
       self.id, token, body,
       wait = True if wait else None,
       thread_id = thread_id,
@@ -66,16 +66,16 @@ class PartialWebhook(BaseWebhook):
     fields = {'name': name, 'avatar': avatar, 'channel_id': channel_id}
     body = {key: value for key, value in fields.items() if value is not MISSING}
     if self.token:
-      data = await self.http.update_webhook_by_token(self.id, self.token, body)
+      data = await self.rest.update_webhook_by_token(self.id, self.token, body)
     else:
-      data = await self.http.update_webhook(self.id, body)
+      data = await self.rest.update_webhook(self.id, body)
     return self.app.model.webhook(data) if self.app else data
 
   async def delete(self):
     if self.token:
-      await self.http.delete_webhook_by_token(self.id, self.token)
+      await self.rest.delete_webhook_by_token(self.id, self.token)
     else:
-      await self.http.delete_webhook(self.id)
+      await self.rest.delete_webhook(self.id)
 
   @classmethod
   def from_url(cls, url, *, app = None):
@@ -105,7 +105,7 @@ class FollowupWebhook(BaseWebhook):
   ):
     body = send_params(content, app = self.app, embed = embed, embeds = embeds, file = file, files = files,
       view = view, components = components, flags = flags, ephemeral = ephemeral, allowed = RESPONSE_MESSAGE_FLAGS)
-    data = await self.http.execute_webhook(
+    data = await self.rest.execute_webhook(
       self.id, self.token, body,
       wait = True if wait else None,
       thread_id = thread_id,
@@ -116,7 +116,7 @@ class FollowupWebhook(BaseWebhook):
 
 class SyncWebhook(BaseWebhook):
   def __init__(self, webhook_id, token = None):
-    super().__init__(webhook_id, token, http = DiscordHTTPClient(use_sync = True))
+    super().__init__(webhook_id, token, rest = RESTClient(use_sync = True))
 
   send = wrap_sync(PartialWebhook.send)
   fetch = wrap_sync(PartialWebhook.fetch)

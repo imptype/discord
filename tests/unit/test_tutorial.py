@@ -32,7 +32,7 @@ def bot(monkeypatch):
   namespace = {}
   exec(TUTORIAL_SOURCE, namespace)
   bot = namespace['bot']
-  bot.http.create_message = AsyncMock(return_value = {
+  bot.rest.create_message = AsyncMock(return_value = {
     'id': '101',
     'channel_id': '200',
     'content': 'pong!',
@@ -47,7 +47,7 @@ def test_bot_intents_are_default_plus_message_content(bot):
   assert int(bot.intents) == int(discord.Intents.default() | discord.Intents.message_content)
 
 def test_token_is_set_on_http_client(bot):
-  assert bot.http.token == TEST_TOKEN
+  assert bot.rest.token == TEST_TOKEN
 
 def test_ping_command_registered(bot):
   assert bot.command_handlers['ping'].name == 'ping'
@@ -62,6 +62,6 @@ async def test_ping_reply(bot):
     'author': {'id': '300', 'username': 'tester'}
   })
   await asyncio.gather(*bot.tasks)
-  channel_id, payload = bot.http.create_message.await_args.args
+  channel_id, payload = bot.rest.create_message.await_args.args
   assert channel_id == 200
   assert payload.body == {'content': 'pong!'}

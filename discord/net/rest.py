@@ -31,7 +31,7 @@ RETRY_STATUS = {
   HTTPStatus.CLOUDFLARE_TIMEOUT_524
 }
 
-class DiscordHTTPClient(API):
+class RESTClient(API):
   def __init__(self, token = None, application_id = None, use_sync = False):
     super().__init__()
     self.token = token

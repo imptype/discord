@@ -6,21 +6,21 @@ from .factory import ModelFactory
 from .component import ComponentMixin
 
 lazy import asyncio
-lazy from ..rest import DiscordHTTPClient
+lazy from ..net import RESTClient
 
 log = logging.getLogger(__name__)
 
 class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, TypingMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
   def __init__(self, token = None, application_id = None, reload = False, ipc = None):
     log.info(f'using {__title__} v{__version__}')
-    super().__init__(http = DiscordHTTPClient(token, application_id), reload = reload, ipc = ipc)
+    super().__init__(rest = RESTClient(token, application_id), reload = reload, ipc = ipc)
     self.lifespan_handlers[Lifespan(self.task_lifespan)] = None
     self.lifespan_handlers[Lifespan(self.typing_lifespan)] = None
     self.model = ModelFactory(self)
 
   def set_loop(self, loop = None):
     self.loop = loop or asyncio.get_running_loop()
-    self.http.ratelimiter.loop = self.loop
+    self.rest.ratelimiter.loop = self.loop
 
   def headless(self, main = None): # shortcut for asyncio.run() + async with self:
     async def runner():
@@ -30,14 +30,14 @@ class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin
     return asyncio.run(runner())
 
   async def fetch(self, is_startup = False):
-    if is_startup and not self.http.application_id:
+    if is_startup and not self.rest.application_id:
       log.info('fetching application...')
-    data = await self.http.get_my_application()
-    if not self.http.application_id:
-      self.http.application_id = data['id']
-      log.info(f'set application id: {self.http.application_id}')
+    data = await self.rest.get_my_application()
+    if not self.rest.application_id:
+      self.rest.application_id = data['id']
+      log.info(f'set application id: {self.rest.application_id}')
     return data
 
   async def sync(self):
     body = [command.to_json() for command in self.registry.values()]
-    return await self.http.bulk_overwrite_global_commands(self.http.application_id, body)
+    return await self.rest.bulk_overwrite_global_commands(self.rest.application_id, body)

@@ -6,7 +6,7 @@ from .verify import verify_request
 lazy import json
 lazy import time
 lazy import asyncio
-lazy from ..rest import HTTPStatus
+lazy from ..net import HTTPStatus
 
 log = logging.getLogger(__name__)
 

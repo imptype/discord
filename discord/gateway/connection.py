@@ -2,15 +2,14 @@ import sys
 import logging
 from enum import IntEnum
 from ..abc import __title__
+from ..net import WebSocket, USER_AGENT
 from ..core import format_json
-from ..rest.http import USER_AGENT
 
 lazy import json
 lazy import time
 lazy import random
 lazy import asyncio
 lazy from typing import cast
-lazy from ..rest.client import WebSocket
 
 log = logging.getLogger(__name__)
 
@@ -66,8 +65,8 @@ def format_debug(payload, redact = None):
   return f'{text} {data}'
 
 class Connection:
-  def __init__(self, http, token, intents, on_event):
-    self.http = http
+  def __init__(self, rest, token, intents, on_event):
+    self.rest = rest
     self.token = token
     self.masked_token = f'REDACTED_TOKEN_{len(token)}_CHARS'
     self.intents = intents
@@ -88,7 +87,7 @@ class Connection:
       url = f'{resume_url}{QUERY}' if resume_url else URL
       try:
         log.info(f'connecting to {url}')
-        async with self.http.client.websocket(url, HEADERS) as ws:
+        async with self.rest.client.websocket(url, HEADERS) as ws:
           self.ws = ws
           heartbeat_task = None
           try:

@@ -7,7 +7,7 @@ from .request import RequestError
 from .interactions import interactions
 
 lazy import asyncio
-lazy from ..rest import HTTPStatus
+lazy from ..net import HTTPStatus
 
 log = logging.getLogger(__name__)
 

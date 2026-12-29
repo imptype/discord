@@ -52,7 +52,7 @@ class InteractionResponse:
       response_future.set_result(None)
       await response_ack_future # lets loop complete server/handler.py then does http request below
 
-    result = await self.app.http.create_interaction_response(
+    result = await self.app.rest.create_interaction_response(
       self.interaction.id, self.interaction.token, payload,
       with_response = True if with_response else None
     )
