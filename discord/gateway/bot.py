@@ -21,7 +21,7 @@ class Bot(AppBase):
     super().__init__(token, application_id, reload, ipc = ipc)
     self.intents = intents
     self.prefix = prefix
-    self.connection = Connection(self.rest, token, intents, self.on_event)
+    self.connection = Connection(self.rest.http, token, intents, self.on_event)
     self.event_handlers = {} # {gateway name: {Event: None}}
     self.command_handlers = {}
     self.registrars[Event] = (self.add_events, self.remove_events)

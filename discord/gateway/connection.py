@@ -65,8 +65,8 @@ def format_debug(payload, redact = None):
   return f'{text} {data}'
 
 class Connection:
-  def __init__(self, rest, token, intents, on_event):
-    self.rest = rest
+  def __init__(self, http, token, intents, on_event):
+    self.http = http
     self.token = token
     self.masked_token = f'REDACTED_TOKEN_{len(token)}_CHARS'
     self.intents = intents
@@ -87,7 +87,7 @@ class Connection:
       url = f'{resume_url}{QUERY}' if resume_url else URL
       try:
         log.info(f'connecting to {url}')
-        async with self.rest.http.websocket(url, HEADERS) as ws:
+        async with self.http.websocket(url, HEADERS) as ws:
           self.ws = ws
           heartbeat_task = None
           try:
