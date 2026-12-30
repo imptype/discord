@@ -13,7 +13,8 @@ log = logging.getLogger(__name__)
 class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin, TaskMixin, TypingMixin, SchedulerMixin, BrokerMixin, CustomRatelimitMixin):
   def __init__(self, token = None, application_id = None, reload = False, ipc = None):
     log.info(f'using {__title__} v{__version__}')
-    super().__init__(rest = RESTClient(token, application_id), reload = reload, ipc = ipc)
+    rest = RESTClient(token, application_id) # self.rest and self.http set in lifespanmixin
+    super().__init__(rest = rest, reload = reload, ipc = ipc)
     self.lifespan_handlers[Lifespan(self.task_lifespan)] = None
     self.lifespan_handlers[Lifespan(self.typing_lifespan)] = None
     self.model = ModelFactory(self)

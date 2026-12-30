@@ -13,6 +13,7 @@ class RESTClient(API):
     token: TODO
     application_id: TODO
     use_sync: TODO
+    http: TODO
     ratelimiter: TODO
     cleanup_task: TODO
   """
@@ -20,6 +21,7 @@ class RESTClient(API):
   token: Any # TODO
   application_id: Any # TODO
   use_sync: Any # TODO
+  http: Any # TODO
   ratelimiter: Any # TODO
   cleanup_task: Any # TODO
 

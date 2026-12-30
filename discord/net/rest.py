@@ -14,7 +14,7 @@ lazy import asyncio
 lazy import urllib.error
 lazy import urllib.parse
 lazy import urllib.request
-lazy from typing import Any
+lazy from typing import Any, cast
 
 log = logging.getLogger(__name__)
 
@@ -37,20 +37,20 @@ class RESTClient(API):
     self.token = token
     self.application_id = application_id # can also be set later, by lifespan startup fetch or READY
     self.use_sync = use_sync # init for SyncWebhook
+    self.http = cast(HTTPClient, None) if use_sync else HTTPClient() # sync uses urllib, HTTPClient interally is for async
     self.ratelimiter = SYNC_RATELIMITER if use_sync else Ratelimiter()
     self.cleanup_task = None
 
   @classmethod
   def implicit(cls): # init without context manager, for standalone async Webhooks
     self = cls()
-    self.client = HTTPClient()
     loop = asyncio.get_running_loop()
     self.ratelimiter.loop = loop # ty: ignore[invalid-assignment] # should exist in async
     async def cleanup(): # closes as cancelled at the end of asyncio.run()
       try:
         await loop.create_future()
       finally:
-        await self.client.close()
+        await self.http.close()
     self.cleanup_task = asyncio.create_task(cleanup())
     return self
 
@@ -103,7 +103,7 @@ class RESTClient(API):
             except urllib.error.HTTPError as error: # urllib raises on 4xx/5xx
               status, response_headers, response_body = error.code, error.headers, error.read()
           else:
-            async with self.client.request(route.method, full_url, headers, data, timeout = REQUEST_TIMEOUT) as response:
+            async with self.http.request(route.method, full_url, headers, data, timeout = REQUEST_TIMEOUT) as response:
               response_headers, response_body = await response.read_both()
               status = response.status
           self.ratelimiter.update(route, token, status, response_headers, response_body) # updates state
@@ -152,8 +152,8 @@ class RESTClient(API):
       return json.loads(response_body)
 
   async def __aenter__(self):
-    self.client = HTTPClient()
+    await self.http.__aenter__()
     return self
 
   async def __aexit__(self, *exc_info):
-    await self.client.close()
+    await self.http.close()

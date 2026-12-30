@@ -497,6 +497,7 @@ class HTTPClient:
     self.active.clear()
 
   async def __aenter__(self):
+    self.is_closed = False # allows reopening after close()
     return self
 
   async def __aexit__(self, *exc_info):

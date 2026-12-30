@@ -87,7 +87,7 @@ class Connection:
       url = f'{resume_url}{QUERY}' if resume_url else URL
       try:
         log.info(f'connecting to {url}')
-        async with self.rest.client.websocket(url, HEADERS) as ws:
+        async with self.rest.http.websocket(url, HEADERS) as ws:
           self.ws = ws
           heartbeat_task = None
           try:
