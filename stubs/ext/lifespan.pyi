@@ -24,6 +24,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
 
   Attributes:
     rest: TODO
+    http: TODO
     ipc: TODO
     stack: TODO
     lifespan_handlers: TODO
@@ -31,6 +32,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
   """
 
   rest: Any # TODO
+  http: Any # TODO
   ipc: Any # TODO
   stack: AsyncExitStack
   lifespan_handlers: Any # TODO
@@ -77,17 +79,6 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
 
     Args:
       *handlers: TODO
-
-    Returns:
-      TODO
-    """
-
-  def set_loop(self, loop = ...) -> Any: # TODO
-    """
-    TODO
-
-    Args:
-      loop: TODO
 
     Returns:
       TODO

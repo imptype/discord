@@ -19,11 +19,7 @@ class AppBase(CommandMixin, LifespanMixin, ComponentMixin, CogMixin, SignalMixin
     self.lifespan_handlers[Lifespan(self.typing_lifespan)] = None
     self.model = ModelFactory(self)
 
-  def set_loop(self, loop = None):
-    self.loop = loop or asyncio.get_running_loop()
-    self.rest.ratelimiter.loop = self.loop
-
-  def headless(self, main = None): # shortcut for asyncio.run() + async with self:
+  def headless(self, main = None): # shortcut for asyncio.run() + async with self:, handles lifespans and sets http's .loop
     async def runner():
       async with self:
         if main:

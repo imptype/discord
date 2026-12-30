@@ -2,6 +2,7 @@ import logging
 from ..abc import BaseHandler, LoopMixin, RegistrarMixin
 
 lazy import time
+lazy import asyncio
 lazy import inspect
 lazy from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -18,6 +19,7 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
     super().__init__(**kwargs)
     self.registrars[Lifespan] = (self.add_lifespans, self.remove_lifespans)
     self.rest = rest # made by AppBase, entered on startup
+    self.http = rest.http
     self.ipc = ipc # like discord.Redis, starts after http session
     self.stack = AsyncExitStack()
     self.lifespan_handlers = {} # {LifespanHandler: manager, or None if not running}, ordered
@@ -61,12 +63,11 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
         await manager.__aexit__(None, None, None)
 
   # Public APIs are implemented by AppBase
-  def set_loop(self, loop = None): ...
   async def fetch(self, is_startup = False): ...
 
   async def __aenter__(self): # startup
-    self.set_loop()
     self.started_at = time.time()
+    self.http.loop = asyncio.get_running_loop()
     try:
       await self.stack.enter_async_context(self.rest)
       await self.fetch(is_startup = True) # will try fill if application id is missing

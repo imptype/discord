@@ -9,7 +9,7 @@ class RegistrarMixin:
 class LoopMixin:
   def __init__(self, **kwargs):
     super().__init__(**kwargs)
-    self.loop = cast(asyncio.AbstractEventLoop, None) # set by startup_lifespans
+    self.loop = cast(asyncio.AbstractEventLoop, None) # set by LifespanMixin.__aenter__()
 
 class AppMixin: # used for model classes
   def __init__(self, app, **kwargs):

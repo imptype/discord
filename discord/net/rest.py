@@ -38,17 +38,16 @@ class RESTClient(API):
     self.application_id = application_id # can also be set later, by lifespan startup fetch or READY
     self.use_sync = use_sync # init for SyncWebhook
     self.http = cast(HTTPClient, None) if use_sync else HTTPClient() # sync uses urllib, HTTPClient interally is for async
-    self.ratelimiter = SYNC_RATELIMITER if use_sync else Ratelimiter()
+    self.ratelimiter = SYNC_RATELIMITER if use_sync else Ratelimiter(self)
     self.cleanup_task = None
 
   @classmethod
   def implicit(cls): # init without context manager, for standalone async Webhooks
     self = cls()
-    loop = asyncio.get_running_loop()
-    self.ratelimiter.loop = loop # ty: ignore[invalid-assignment] # should exist in async
+    self.http.loop = asyncio.get_running_loop()
     async def cleanup(): # closes as cancelled at the end of asyncio.run()
       try:
-        await loop.create_future()
+        await self.http.loop.create_future()
       finally:
         await self.http.close()
     self.cleanup_task = asyncio.create_task(cleanup())

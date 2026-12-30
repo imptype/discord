@@ -239,7 +239,7 @@ class Bucket(RemoteBucketMixin, BaseBucket):
         if self.try_replenish():
           self.wake_waiter()
         self.schedule_timer()
-      self.timer = self.ratelimiter.loop.call_at(when, on_timer_end)
+      self.timer = self.ratelimiter.rest.http.loop.call_at(when, on_timer_end)
 
   @asynccontextmanager
   async def in_line(self): # a request waits for its turn: counted while it waits (both counts size the leases), then it holds the lock, 1 waiter at a time
@@ -273,7 +273,7 @@ class Bucket(RemoteBucketMixin, BaseBucket):
 
           # Suspend if none is remaining
           while self.remaining <= 0 and not self.is_one_shot:
-            self.future = self.ratelimiter.loop.create_future()
+            self.future = self.ratelimiter.rest.http.loop.create_future()
 
             # No except CancelledError needed: if the timer wakes us up but we get cancelled, the lock
             # passes to the next request, which checks remaining itself, so no wake-up is lost
@@ -433,7 +433,7 @@ class SyncGlobalRatelimiter(BaseGlobalRatelimiter):
 
 class GlobalRatelimiterManager: # process wide home of the shared global ratelimiters, since those limits belong to the IP or token and not to one client
   def __init__(self):
-    self.ratelimiters = {} # (global_class, auth_id) -> global ratelimiter, auth_id None for the IP
+    self.ratelimiters = {} # auth_id -> global ratelimiter, auth_id None for the IP
     self.lock = threading.Lock() # so 2 threads never make 2 limiters for 1 identity
 
   @staticmethod
@@ -455,14 +455,14 @@ class GlobalRatelimiterManager: # process wide home of the shared global ratelim
         if old.is_idle():
           del self.ratelimiters[old_key]
 
-  def __call__(self, auth_id, auth, global_class, set_loop):
-    key = (global_class, auth_id)
+  def __call__(self, auth_id, auth, global_class, loop = None):
     with self.lock:
-      ratelimiter = self.ratelimiters.get(key)
+      ratelimiter = self.ratelimiters.get(auth_id)
       if ratelimiter is None:
         self.try_cleanup_globals()
-        ratelimiter = self.ratelimiters[key] = global_class(self.get_global_limit(auth))
-        set_loop(ratelimiter)
+        ratelimiter = self.ratelimiters[auth_id] = global_class(self.get_global_limit(auth))
+        if loop: # only set on creation, sync passes none
+          ratelimiter.loop = loop
       return ratelimiter
 
 class BaseRatelimiter:
@@ -483,8 +483,9 @@ class BaseRatelimiter:
   # implemented by Ratelimiter and SyncRatelimiter
   def now(self): ...
 
-  # implemented by Ratelimiter only, since global ratelimiter needs a loop and is isolated from client
-  def set_global_loop(self, global_ratelimiter): ...
+  # overridden by Ratelimiter to also pass its loop
+  def get_global_ratelimiter(self, auth_id, auth):
+    return GLOBAL_MANAGER(auth_id, auth, self.global_class)
 
   # reused by remote.py outside, which cannot import GLOBAL_MANAGER (circular)
   def get_global_limit(self, auth): # looked up on every call so a monkeypatched GLOBAL_MANAGER.get_global_limit() is used
@@ -528,7 +529,7 @@ class BaseRatelimiter:
       token.emit('hash', route.key, name)
 
   def block_global(self, auth_id, retry_after): # a global 429 another process saw, we may never have used this identity, still keep its block
-    GLOBAL_MANAGER(auth_id, None, self.global_class, self.set_global_loop).block(self.now() + retry_after)
+    self.get_global_ratelimiter(auth_id, None).block(self.now() + retry_after)
     if self.ipc:
       self.ipc.drop_global_lease(auth_id) # slots booked ahead are void
 
@@ -600,7 +601,7 @@ class BaseRatelimiter:
     bucket = self.bucket(route, auth_id, subratelimit)
     token = await bucket.acquire(broker, auth)
     try:
-      global_ratelimiter = GLOBAL_MANAGER(auth_id, auth, self.global_class, self.set_global_loop)
+      global_ratelimiter = self.get_global_ratelimiter(auth_id, auth)
       async with global_ratelimiter:
         token.global_ratelimiter = global_ratelimiter # used in update()
         token.subratelimit = subratelimit
@@ -615,15 +616,16 @@ class BaseRatelimiter:
       bucket.release(token)
       token.finish(refunded = not token.is_sent and not bucket.is_one_shot)
 
-class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter, LoopMixin):
-  def __init__(self): # .loop is set by RESTClient.implicit() or startup_lifespans()
+class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
+  def __init__(self, rest): # rest is to access loop via rest.http.loop, set in LifespanMixin.__aenter__() or rest.implicit()
+    self.rest = rest
     super().__init__(Bucket, GlobalRatelimiter)
 
   def now(self):
-    return self.loop.time()
+    return self.rest.http.loop.time()
 
-  def set_global_loop(self, global_ratelimiter):
-    global_ratelimiter.loop = self.loop
+  def get_global_ratelimiter(self, auth_id, auth): # globalratelimiter's .loop is always accessed at runtime
+    return GLOBAL_MANAGER(auth_id, auth, self.global_class, self.rest.http.loop)
 
 class SyncRatelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
   def __init__(self):

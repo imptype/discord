@@ -54,7 +54,6 @@ def test_ping_command_registered(bot):
 
 @pytest.mark.asyncio
 async def test_ping_reply(bot):
-  bot.loop = asyncio.get_running_loop()
   await bot.on_event('MESSAGE_CREATE', {
     'id': '100',
     'channel_id': '200',

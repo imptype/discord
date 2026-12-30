@@ -49,7 +49,7 @@ class IPC:
       raise ValueError(f'this {type(self).__name__} object is already attached to an app, make one per app')
     if not callable(getattr(ratelimiter, 'apply_remote', None)): # only the async ratelimiter has it
       raise ValueError(f'{type(self).__name__} only works with the async ratelimiter')
-    self.loop = asyncio.get_running_loop()
+    self.loop = ratelimiter.loop # attach() is called in an async loop / from async def start()
     self.ratelimiter = ratelimiter
     self.outbox = asyncio.Queue(MAX_OUTBOX)
 

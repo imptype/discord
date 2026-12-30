@@ -97,7 +97,7 @@ class CustomRatelimiter(ParentBroker):
     return RatelimitTimeout(f'{self.name!r} timed out')
 
   async def __aenter__(self):
-    bucket = self.bucket(asyncio.get_running_loop(), asyncio.Lock)
+    bucket = self.bucket(self.app.loop, asyncio.Lock)
     deadline = None if self.timeout is None else time.monotonic() + self.timeout
     if self.timeout == 0 and bucket.lock.locked():
       raise self.on_timed_out()
@@ -109,6 +109,7 @@ class CustomRatelimiter(ParentBroker):
           await asyncio.sleep(delay)
     except TimeoutError as error:
       raise self.on_timed_out() from error
+    await self.run_event(BrokerEvent.BEFORE_SEND)
 
   async def __aexit__(self, *exc_info):
     await self.run_event(BrokerEvent.AFTER_SEND)

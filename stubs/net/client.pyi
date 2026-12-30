@@ -1,6 +1,7 @@
 import asyncio
 from enum import IntEnum
 from typing import Any
+from ..abc import LoopMixin
 
 class WSOpcode(IntEnum):
   TEXT = ...
@@ -10,6 +11,7 @@ class WSOpcode(IntEnum):
   PONG = ...
 
 class HTTPClientConnection(asyncio.Protocol):
+  http: Any
   buffer: Any
   transport: asyncio.Transport
   read_future: Any
@@ -20,7 +22,7 @@ class HTTPClientConnection(asyncio.Protocol):
   expiry: Any
   keep_alive: bool
 
-  def __init__(self) -> None: ...
+  def __init__(self, http) -> None: ...
 
   def connection_made(self, transport) -> Any: ...
 
@@ -55,7 +57,8 @@ class HTTPClientConnection(asyncio.Protocol):
   async def write(self, data) -> Any: ...
 
 class Response:
-  client: Any
+  http: Any
+  loop: Any
   method: Any
   host: Any
   port: Any
@@ -70,7 +73,7 @@ class Response:
   is_headers_read: bool
   is_body_read: bool
 
-  def __init__(self, client, method, host, port, ssl, data, timeout) -> None: ...
+  def __init__(self, http, method, host, port, ssl, data, timeout) -> None: ...
 
   async def read(self, want_body) -> Any: ...
 
@@ -87,7 +90,7 @@ class Response:
   async def __aexit__(self, exc_type, exc, traceback) -> Any: ...
 
 class WebSocket:
-  client: Any
+  http: Any
   host: Any
   port: Any
   ssl: Any
@@ -98,7 +101,7 @@ class WebSocket:
   close_code: Any
   is_closing: bool
 
-  def __init__(self, client, host, port, ssl, data, key, timeout) -> None: ...
+  def __init__(self, http, host, port, ssl, data, key, timeout) -> None: ...
 
   async def send_frame(self, opcode, payload) -> Any: ...
 
@@ -114,17 +117,19 @@ class WebSocket:
 
   async def __aexit__(self, *exc_info) -> Any: ...
 
-class HTTPClient:
+class HTTPClient(LoopMixin):
   """
   TODO
 
   Attributes:
+    loop: TODO
     idle: TODO
     active: TODO
     websockets: TODO
     is_closed: TODO
   """
 
+  loop: Any # TODO
   idle: Any # TODO
   active: Any # TODO
   websockets: Any # TODO

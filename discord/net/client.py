@@ -22,9 +22,9 @@ async with HTTPClient() as client:
       ...
 ```
 """
-
 import asyncio
 from enum import IntEnum
+from ..abc import LoopMixin
 
 lazy import os
 lazy import base64
@@ -51,7 +51,8 @@ class WSOpcode(IntEnum):
   PONG = 10
 
 class HTTPClientConnection(asyncio.Protocol):
-  def __init__(self):
+  def __init__(self, http):
+    self.http = http
     self.buffer = bytearray()
     self.transport = cast(asyncio.Transport, None)
     self.read_future = None
@@ -105,7 +106,7 @@ class HTTPClientConnection(asyncio.Protocol):
         raise ValueError('response line or headers too large')
       if self.is_connection_lost:
         raise self.disconnected() from self.error
-      self.read_future = asyncio.get_running_loop().create_future()
+      self.read_future = self.http.loop.create_future()
       self.transport.resume_reading()
       await self.read_future
 
@@ -177,8 +178,9 @@ class HTTPClientConnection(asyncio.Protocol):
       raise self.disconnected() from self.error
 
 class Response:
-  def __init__(self, client, method, host, port, ssl, data, timeout):
-    self.client = client
+  def __init__(self, http, method, host, port, ssl, data, timeout):
+    self.http = http
+    self.loop = http.loop
     self.method = method
     self.host = host
     self.port = port
@@ -242,24 +244,22 @@ class Response:
     if not connection:
       return
     self.connection = None
-    self.client.active.discard(connection)
-    if not (connection.keep_alive and self.is_body_read) or self.client.is_closed or connection.transport.is_closing():
+    self.http.active.discard(connection)
+    if not (connection.keep_alive and self.is_body_read) or self.http.is_closed or connection.transport.is_closing():
       connection.transport.close()
       return
-    loop = asyncio.get_running_loop()
-    connection.expiry = loop.call_later(KEEPALIVE_TIMEOUT, lambda: connection.transport.close())
+    connection.expiry = self.http.loop.call_later(KEEPALIVE_TIMEOUT, lambda: connection.transport.close())
     connection.transport.resume_reading() # so we notice if the server closes it
-    self.client.idle.setdefault((self.host, self.port, self.ssl), []).append(connection)
+    self.http.idle.setdefault((self.host, self.port, self.ssl), []).append(connection)
 
   async def __aenter__(self): # sends the request and reads the first line only
-    loop = asyncio.get_running_loop()
-    self.deadline = None if self.timeout is None else loop.time() + self.timeout
+    self.deadline = None if self.timeout is None else self.http.loop.time() + self.timeout
     async with asyncio.timeout_at(self.deadline):
-      if self.client.is_closed:
+      if self.http.is_closed:
         raise RuntimeError('HTTPClient is closed')
 
       # take an idle connection, or open one
-      pool = self.client.idle.get((self.host, self.port, self.ssl), [])
+      pool = self.http.idle.get((self.host, self.port, self.ssl), [])
       while pool:
         connection = pool.pop()
         connection.expiry.cancel()
@@ -267,9 +267,9 @@ class Response:
           break
         connection.transport.close()
       else:
-        transport, connection = await loop.create_connection(HTTPClientConnection, self.host, self.port, ssl = self.ssl)
+        transport, connection = await self.http.loop.create_connection(lambda: HTTPClientConnection(self.http), self.host, self.port, ssl = self.ssl)
 
-      self.client.active.add(connection)
+      self.http.active.add(connection)
       try:
         await connection.write(self.data)
         version, status = await connection.parse_first_line()
@@ -279,7 +279,7 @@ class Response:
         if version != 'HTTP/1.1':
           raise NotImplementedError(f'unsupported version: {version}')
       except BaseException as error:
-        self.client.active.discard(connection)
+        self.http.active.discard(connection)
         connection.transport.close()
         if isinstance(error, ValueError):
           raise ConnectionError('invalid response') from error
@@ -300,8 +300,8 @@ class Response:
       self.release()
 
 class WebSocket:
-  def __init__(self, client, host, port, ssl, data, key, timeout):
-    self.client = client
+  def __init__(self, http, host, port, ssl, data, key, timeout):
+    self.http = http
     self.host = host
     self.port = port
     self.ssl = ssl
@@ -342,7 +342,7 @@ class WebSocket:
     if self.is_closing or transport.is_closing():
       return
     self.is_closing = True
-    asyncio.get_running_loop().call_later(WEBSOCKET_CLOSE_TIMEOUT, transport.abort) # if no reply
+    self.http.loop.call_later(WEBSOCKET_CLOSE_TIMEOUT, transport.abort) # if no reply
     try:
       await self.send_frame(WSOpcode.CLOSE, code.to_bytes(2))
       if not self.connection.read_lock.locked(): # nobody is iterating, so wait for the reply here
@@ -353,11 +353,10 @@ class WebSocket:
       transport.abort()
 
   async def __aenter__(self):
-    if self.client.is_closed:
+    if self.http.is_closed:
       raise RuntimeError('HTTPClient is closed')
     async with asyncio.timeout(self.timeout):
-      loop = asyncio.get_running_loop()
-      transport, connection = await loop.create_connection(HTTPClientConnection, self.host, self.port, ssl = self.ssl)
+      transport, connection = await self.http.loop.create_connection(lambda: HTTPClientConnection(self.http), self.host, self.port, ssl = self.ssl)
       try:
         await connection.write(self.data)
         version, status = await connection.parse_first_line()
@@ -371,8 +370,8 @@ class WebSocket:
           raise ConnectionError('websocket handshake failed') from error
         raise
     self.connection = connection
-    self.client.websockets = {ws for ws in self.client.websockets if not ws.connection.is_connection_lost}
-    self.client.websockets.add(self)
+    self.http.websockets = {ws for ws in self.http.websockets if not ws.connection.is_connection_lost}
+    self.http.websockets.add(self)
     return self
 
   async def __aiter__(self): # yields messages until closed
@@ -406,8 +405,17 @@ class WebSocket:
   async def __aexit__(self, *exc_info):
     await self.close()
 
-class HTTPClient:
+class HTTPClient(LoopMixin):
   def __init__(self):
+    super().__init__()
+
+    # Allows for http = HTTPClient() syntax, it automatically sets the .loop attribute if it's in an
+    # async context already, otherwise it expects .loop to be set later (like via LifespanMixin.__aenter__)
+    try:
+      self.loop = asyncio.get_running_loop()
+    except RuntimeError:
+      pass
+
     self.idle = {} # {(host, port, ssl): [connection]}
     self.active = set() # connections with a request in flight
     self.websockets = set()

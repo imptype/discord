@@ -238,8 +238,7 @@ class HTTPServerConnection(asyncio.Protocol):
 
 async def serve(app, host, port):
   async with app:
-    loop = asyncio.get_running_loop()
-    server = await loop.create_server(lambda: HTTPServerConnection(app), host, port)
+    server = await app.loop.create_server(lambda: HTTPServerConnection(app), host, port)
     async with server:
       log.info(f'listening on {host}:{port}')
       await server.serve_forever()
