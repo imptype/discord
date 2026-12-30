@@ -285,8 +285,8 @@ class SyncRemoteBucketMixin(BaseRemoteBucketMixin):
     return True
 
 class RemoteRatelimiterMixin(BaseRatelimiter):
-  def __init__(self, bucket_class, global_class):
-    super().__init__(bucket_class, global_class)
+  def __init__(self, bucket_class):
+    super().__init__(bucket_class)
     self.waiting = {} # auth_id -> requests inside Bucket.acquire() on any bucket, sizes the global lease
 
   @contextmanager

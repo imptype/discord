@@ -5,7 +5,7 @@ ratelimit.py - Contains the code that handles Discord's ratelimits.
 Main logic:
 - Ratelimits are treated as leaky bucket (tokens are individual and expire independently).
 - Probe with 1 request to discover, then dispense the rest after reading ratelimit headers.
-- Uses 1 asyncio.Lock and 1 asyncio.Future per bucket, and 1 global auth lock to do the wait.
+- Uses 1 asyncio.Lock and 1 asyncio.Future per bucket, and 1 global limiter per auth.
 
 Strategy for unknown subratelimits & out-of-order responses & any kind of changing limits:
 1. Each token stores their observed limit and reset_after.
@@ -56,7 +56,6 @@ IPC (see ipc/ folder):
 
 import logging
 from contextlib import asynccontextmanager
-from ..abc import LoopMixin
 from ..ext import BrokerEvent, current_broker
 from ..ipc import RemoteBucketMixin, RemoteRatelimiterMixin, RemoteTokenMixin, SyncRemoteBucketMixin
 from .enums import HTTPStatus
@@ -360,76 +359,46 @@ class SyncBucket(SyncRemoteBucketMixin, BaseBucket):
       finally:
         self.ratelimiter.condition.notify_all()
 
-class BaseGlobalRatelimiter: # one per identity, counts sends up front so queued requests never stampede into a global 429, used as "async with", subclasses provide now() and __aenter__()
+class GlobalRatelimiter: # one per auth_id, shared by every thread and loop, counts sends up front so queued requests never stampede into a global 429
   def __init__(self, limit):
     self.limit = limit # requests allowed per GLOBAL_RESET_AFTER (Discord documents 50 per second)
     self.sent = deque() # send times from the last GLOBAL_RESET_AFTER, oldest first
-    self.until = 0.0 # hard block after a global 429 (now() time), 0.0 = not blocked
+    self.until = 0.0 # hard block after a global 429 (time.monotonic() time), 0.0 = not blocked
+    self.lock = threading.Lock() # held to read or book, never while sleeping
+    self.queues = {} # event loop -> asyncio.Lock, 1 sleeper per loop
+    self.sync_queue = threading.Lock() # 1 sleeper among sync threads
 
-  def now(self): ... # async: loop.time(), sync: time.monotonic(), never the owning ratelimiter, shared ones would keep the first owner and its buckets alive forever
+  def queue(self): # async only
+    loop = asyncio.get_running_loop()
+    with self.lock:
+      for old in [old for old in self.queues if old.is_closed()]:
+        del self.queues[old]
+      if loop not in self.queues:
+        self.queues[loop] = asyncio.Lock()
+      return self.queues[loop]
 
-  def block(self, until): # a global 429: nothing goes out until then
-    self.until = max(self.until, until)
+  def block(self, retry_after): # a global 429: nothing goes out for retry_after seconds
+    with self.lock:
+      self.until = max(self.until, time.monotonic() + retry_after)
 
-  def is_idle(self): # safe to evict: nothing sent in the last GLOBAL_RESET_AFTER and no block running, GlobalRatelimiter also checks its lock
-    now = self.now()
-    return self.until <= now and (not self.sent or self.sent[-1] <= now - GLOBAL_RESET_AFTER)
+  def is_idle(self): # safe to evict
+    with self.lock:
+      if self.sync_queue.locked() or any(queue.locked() and not loop.is_closed() for loop, queue in self.queues.items()):
+        return False
+      now = time.monotonic()
+      return self.until <= now and (not self.sent or self.sent[-1] <= now - GLOBAL_RESET_AFTER)
 
   def reserve(self): # books a slot and returns 0 if one is free, else the seconds to wait before asking again
-    now = self.now()
-    if (wait := self.until - now) > 0:
-      return wait
-    while self.sent and self.sent[0] <= now - GLOBAL_RESET_AFTER:
-      self.sent.popleft()
-    if len(self.sent) < self.limit:
-      self.sent.append(now) # no await between the check and the append, so a slot is never booked twice
-      return 0
-    return self.sent[0] + GLOBAL_RESET_AFTER - now # when the oldest slot frees
-
-  async def __aexit__(self, *exc_info): # a slot is booked for good on entry, nothing to give back
-    return False
-
-class GlobalRatelimiter(LoopMixin, BaseGlobalRatelimiter): # async, requests queue on a lock in order, only the one at the head waits. LoopMixin goes first so its __init__ is reached through super()
-  def __init__(self, limit):
-    super().__init__(limit = limit)
-    self.lock = asyncio.Lock()
-
-  def now(self):
-    return self.loop.time()
-
-  def is_idle(self):
-    return super().is_idle() and not self.lock.locked()
-
-  async def __aenter__(self):
-    async with self.lock:
-      while wait := self.reserve():
-        await asyncio.sleep(wait)
-    return self
-
-class SyncGlobalRatelimiter(BaseGlobalRatelimiter):
-  def __init__(self, limit):
-    super().__init__(limit)
-    self.lock = threading.Lock() # held to read or book, never while sleeping
-
-  def block(self, until):
     with self.lock:
-      super().block(until)
-
-  def is_idle(self):
-    with self.lock:
-      return super().is_idle()
-
-  def reserve(self):
-    with self.lock:
-      return super().reserve()
-
-  def now(self):
-    return time.monotonic()
-
-  async def __aenter__(self):
-    while wait := self.reserve():
-      time.sleep(wait)
-    return self
+      now = time.monotonic()
+      if (wait := self.until - now) > 0:
+        return wait
+      while self.sent and self.sent[0] <= now - GLOBAL_RESET_AFTER:
+        self.sent.popleft()
+      if len(self.sent) < self.limit:
+        self.sent.append(now)
+        return 0
+      return self.sent[0] + GLOBAL_RESET_AFTER - now # when the oldest slot frees
 
 class GlobalRatelimiterManager: # process wide home of the shared global ratelimiters, since those limits belong to the IP or token and not to one client
   def __init__(self):
@@ -455,20 +424,17 @@ class GlobalRatelimiterManager: # process wide home of the shared global ratelim
         if old.is_idle():
           del self.ratelimiters[old_key]
 
-  def __call__(self, auth_id, auth, global_class, loop = None):
+  def __call__(self, auth_id, auth):
     with self.lock:
       ratelimiter = self.ratelimiters.get(auth_id)
       if ratelimiter is None:
         self.try_cleanup_globals()
-        ratelimiter = self.ratelimiters[auth_id] = global_class(self.get_global_limit(auth))
-        if loop: # only set on creation, sync passes none
-          ratelimiter.loop = loop
+        ratelimiter = self.ratelimiters[auth_id] = GlobalRatelimiter(self.get_global_limit(auth))
       return ratelimiter
 
 class BaseRatelimiter:
-  def __init__(self, bucket_class, global_class):
+  def __init__(self, bucket_class):
     self.bucket_class = bucket_class # Bucket or SyncBucket
-    self.global_class = global_class # GlobalRatelimiter or SyncGlobalRatelimiter
     self.hashes = {} # (auth_id, route.key) -> discord bucket hash
     self.buckets = {} # (auth_id, f'{hash or route.key}:{major}') -> Bucket or SyncBucket
     self.ipc: Any = None # set by passing ipc in App(ipc = etc) or ipc.start() for sync ratelimiter, Any because acquire() is async on one IPC and sync on the other
@@ -482,10 +448,7 @@ class BaseRatelimiter:
 
   # implemented by Ratelimiter and SyncRatelimiter
   def now(self): ...
-
-  # overridden by Ratelimiter to also pass its loop
-  def get_global_ratelimiter(self, auth_id, auth):
-    return GLOBAL_MANAGER(auth_id, auth, self.global_class)
+  async def wait_global(self, limiter): ...
 
   # reused by remote.py outside, which cannot import GLOBAL_MANAGER (circular)
   def get_global_limit(self, auth): # looked up on every call so a monkeypatched GLOBAL_MANAGER.get_global_limit() is used
@@ -529,7 +492,7 @@ class BaseRatelimiter:
       token.emit('hash', route.key, name)
 
   def block_global(self, auth_id, retry_after): # a global 429 another process saw, we may never have used this identity, still keep its block
-    self.get_global_ratelimiter(auth_id, None).block(self.now() + retry_after)
+    GLOBAL_MANAGER(auth_id, None).block(retry_after)
     if self.ipc:
       self.ipc.drop_global_lease(auth_id) # slots booked ahead are void
 
@@ -570,7 +533,7 @@ class BaseRatelimiter:
       log.warning(f'429 ({scope}) {route.method} {route.path}')
       until = self.now() + retry_after
       if is_global or scope == 'global':
-        token.global_ratelimiter.block(until) # the exact limiter this request went through, an IP 429 on a webhook must not freeze the bot
+        token.global_ratelimiter.block(retry_after) # the exact limiter this request went through, an IP 429 on a webhook must not freeze the bot
         if self.ipc:
           self.ipc.drop_global_lease(bucket.auth_id) # slots booked ahead are void
         token.emit('global', '', retry_after, is_429 = True) # auth_id is None for the IP
@@ -601,17 +564,17 @@ class BaseRatelimiter:
     bucket = self.bucket(route, auth_id, subratelimit)
     token = await bucket.acquire(broker, auth)
     try:
-      global_ratelimiter = self.get_global_ratelimiter(auth_id, auth)
-      async with global_ratelimiter:
-        token.global_ratelimiter = global_ratelimiter # used in update()
-        token.subratelimit = subratelimit
-        token.sent_at = bucket.last_sent = self.now() # update sent_at again in case we waited
-        token.is_sent = True
-        await broker.run_event(BrokerEvent.BEFORE_SEND)
-        try:
-          yield token
-        finally:
-          await broker.run_event(BrokerEvent.AFTER_SEND)
+      global_ratelimiter = GLOBAL_MANAGER(auth_id, auth)
+      await self.wait_global(global_ratelimiter)
+      token.global_ratelimiter = global_ratelimiter # used in update()
+      token.subratelimit = subratelimit
+      token.sent_at = bucket.last_sent = self.now() # update sent_at again in case we waited
+      token.is_sent = True
+      await broker.run_event(BrokerEvent.BEFORE_SEND)
+      try:
+        yield token
+      finally:
+        await broker.run_event(BrokerEvent.AFTER_SEND)
     finally: # ensure a release on errors and cancels
       bucket.release(token)
       token.finish(refunded = not token.is_sent and not bucket.is_one_shot)
@@ -619,21 +582,28 @@ class BaseRatelimiter:
 class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
   def __init__(self, rest): # rest is to access loop via rest.http.loop, set in LifespanMixin.__aenter__() or rest.implicit()
     self.rest = rest
-    super().__init__(Bucket, GlobalRatelimiter)
+    super().__init__(Bucket)
 
   def now(self):
     return self.rest.http.loop.time()
 
-  def get_global_ratelimiter(self, auth_id, auth): # globalratelimiter's .loop is always accessed at runtime
-    return GLOBAL_MANAGER(auth_id, auth, self.global_class, self.rest.http.loop)
+  async def wait_global(self, limiter):
+    async with limiter.queue():
+      while wait := limiter.reserve():
+        await asyncio.sleep(wait)
 
 class SyncRatelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
   def __init__(self):
-    super().__init__(SyncBucket, SyncGlobalRatelimiter)
+    super().__init__(SyncBucket)
     self.condition = threading.Condition() # guards the state here and in the buckets
 
   def now(self):
     return time.monotonic()
+
+  async def wait_global(self, limiter):
+    with limiter.sync_queue:
+      while wait := limiter.reserve():
+        time.sleep(wait)
 
   def bucket(self, route, auth_id, subratelimit): # counted in the same step, so it is not evicted or replaced before acquire()
     with self.condition:

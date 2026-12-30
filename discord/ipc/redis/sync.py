@@ -308,7 +308,7 @@ class SyncRedis(SyncIPC):
         continue
       if auth_id != DEFAULT_ID: # only the IP is ours
         continue
-      if kind == 'block' and not fresh: # retry_after is relative to when it was sent, an old one would block too long
+      if kind in ('block', 'global') and not fresh: # retry_after is relative to when it was sent, an old one would block too long
         continue
       self.dispatch(kind, None, key, value)
 
