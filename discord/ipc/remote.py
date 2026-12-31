@@ -85,6 +85,7 @@ class RemoteClaim: # state of one acquire(), as a "with" it gives it back on an 
     self.bucket_key = None
     self.is_shared = False
     self.is_charged = False # bucket slot already paid (granted or from our lease), only the global is left
+    self.resets = 0 # bucket.resets when it was paid
     self.holds_lease = False # the slot is from our lease, no token used it yet
     self.global_limit = None
 
@@ -187,6 +188,10 @@ class RemoteBucketMixin(BaseRemoteBucketMixin):
   def nudge(self):
     self.nudged.set()
 
+  def reset(self, until):
+    super().reset(until)
+    self.granted.clear()
+
   def grant(self, sequences):
     self.granted.update(sequences)
     self.nudged.set()
@@ -230,6 +235,7 @@ class RemoteBucketMixin(BaseRemoteBucketMixin):
       if not claim.sequence and self.has_lease(): # slot charged in advance, only the global is left
         self.lease -= 1
         claim.holds_lease = claim.is_charged = True
+        claim.resets = self.resets
         return False
     self.nudged.clear() # before asking, so a message that lands meanwhile is not lost
     ask_key = self.key
@@ -241,6 +247,7 @@ class RemoteBucketMixin(BaseRemoteBucketMixin):
       if claim.sequence and claim.sequence in self.granted:
         self.granted.discard(claim.sequence)
         claim.is_charged = True
+        claim.resets = self.resets
       return False
     if granted > 1: # charged for the requests queued behind us too
       self.keep_lease(ask_key, granted - 1, lease_for)

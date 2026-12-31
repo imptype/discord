@@ -88,6 +88,7 @@ class BaseToken:
 
     # The request, set by __call__()
     self.bucket = bucket
+    self.resets = bucket.resets
     self.sent_at = bucket.ratelimiter.now()
     self.is_sent = False # the request went out, False = it was cancelled or failed while waiting on the global limiter, so finish() refunds its slot
     self.global_ratelimiter = None # the global ratelimiter this request went through, a global 429 blocks this exact one
@@ -114,6 +115,7 @@ class BaseBucket: # state + merge logic shared by Bucket and SyncBucket, subclas
 
     # Hard block after a 429
     self.blocked_until = 0.0 # hard block after a 429 (now() time), 0.0 = not blocked
+    self.resets = 0 # tokens and claims from before a 429 are stale
 
     # Probing
     self.is_probing = True # no word yet or just left a hard block: 1 probe is released, the next response's headers decide what comes after
@@ -197,6 +199,7 @@ class BaseBucket: # state + merge logic shared by Bucket and SyncBucket, subclas
     return True
 
   def reset(self, until): # 429: forget every token and wait, then try_replenish() reprobes with 1 like a fresh bucket
+    self.resets += 1
     self.active_tokens.clear() # tokens still in flight are orphans now, update and release tolerate that
     self.remaining = 0
     self.blocked_until = max(self.blocked_until, until) # longest block
@@ -263,10 +266,12 @@ class Bucket(RemoteBucketMixin, BaseBucket):
     async with self.in_line():
       with self.remote_claim() as claim: # gives back the queue place and the lease slot if this is cancelled
         while True:
+          if claim.is_charged and claim.resets != self.resets: # paid before a 429
+            claim.is_charged = claim.holds_lease = False
 
           # A paid bucket slot skips the local wait below, only the global throughput is left
           if claim.is_charged:
-            if await self.ask_global(claim, broker):
+            if await self.ask_global(claim, broker) and claim.resets == self.resets:
               break
             continue
 
@@ -285,8 +290,11 @@ class Bucket(RemoteBucketMixin, BaseBucket):
             continue
 
           # Ask the IPC (other processes), if it says wait then sleep and check everything again
+          resets = self.resets
           if await self.ask_ipc(claim, broker, auth):
-            break
+            if resets == self.resets:
+              break
+            self.lease = 0 # booked before the 429
 
         token = self.take_token(broker)
         claim.hand_over(token)
@@ -549,7 +557,7 @@ class BaseRatelimiter:
         token.emit('bucket', bucket.key, state) # the response's own numbers, bucket.remaining is stale while probing
 
     # 3. Any other response without them is one shot, like interaction response
-    elif not bucket.is_one_shot:
+    elif 200 <= status < 300 and not bucket.is_one_shot:
       bucket.is_one_shot = True
       token.emit('one_shot', bucket.key, None)
       bucket.wake_waiter()
@@ -561,23 +569,28 @@ class BaseRatelimiter:
     subratelimit = get_subratelimit(route, body) # recalculated because a message age can change on retries
     if self.ipc and self.ipc.lazy_load:
       await self.ipc.learn_route(auth_id, route.key)
-    bucket = self.bucket(route, auth_id, subratelimit)
-    token = await bucket.acquire(broker, auth)
-    try:
-      global_ratelimiter = GLOBAL_MANAGER(auth_id, auth)
-      await self.wait_global(global_ratelimiter)
-      token.global_ratelimiter = global_ratelimiter # used in update()
-      token.subratelimit = subratelimit
-      token.sent_at = bucket.last_sent = self.now() # update sent_at again in case we waited
-      token.is_sent = True
-      await broker.run_event(BrokerEvent.BEFORE_SEND)
+    while True:
+      bucket = self.bucket(route, auth_id, subratelimit)
+      token = await bucket.acquire(broker, auth)
+      is_stale = False
       try:
-        yield token
-      finally:
-        await broker.run_event(BrokerEvent.AFTER_SEND)
-    finally: # ensure a release on errors and cancels
-      bucket.release(token)
-      token.finish(refunded = not token.is_sent and not bucket.is_one_shot)
+        global_ratelimiter = GLOBAL_MANAGER(auth_id, auth)
+        await self.wait_global(global_ratelimiter)
+        if is_stale := token.resets != bucket.resets: # a 429 landed while waiting
+          continue
+        token.global_ratelimiter = global_ratelimiter # used in update()
+        token.subratelimit = subratelimit
+        token.sent_at = bucket.last_sent = self.now() # update sent_at again in case we waited
+        token.is_sent = True
+        await broker.run_event(BrokerEvent.BEFORE_SEND)
+        try:
+          yield token
+        finally:
+          await broker.run_event(BrokerEvent.AFTER_SEND)
+        return
+      finally: # ensure a release on errors and cancels
+        bucket.release(token)
+        token.finish(refunded = not is_stale and not token.is_sent and not bucket.is_one_shot)
 
 class Ratelimiter(RemoteRatelimiterMixin, BaseRatelimiter):
   def __init__(self, rest): # rest is to access loop via rest.http.loop, set in LifespanMixin.__aenter__() or rest.implicit()

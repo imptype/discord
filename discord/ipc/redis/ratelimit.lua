@@ -212,7 +212,10 @@ redis.register_function('ratelimit_exit', function(KEYS, ARGV)
       redis.call('SET', key, value, 'PX', HASH_TTL)
 
     elseif kind == 'global' then -- value = retry_after seconds
-      redis.call('SET', key, 1, 'PX', math.max(math.floor(value * 1000), 1))
+      local ms = math.max(math.ceil(value * 1000), 1)
+      if ms > redis.call('PTTL', key) then -- never shorten a block
+        redis.call('SET', key, 1, 'PX', ms)
+      end
 
     elseif kind == 'one_shot' then
       redis.call('HSET', key, 'one_shot', 1)
@@ -247,6 +250,11 @@ redis.register_function('ratelimit_exit', function(KEYS, ARGV)
       local blocked = math.max(tonumber(redis.call('HGET', key, 'blocked_until')) or 0, now + math.floor(value[1] * 1000))
       redis.call('HSET', key, 'blocked_until', blocked, 'reset_at', blocked, 'remaining', 0)
       redis.call('HDEL', key, 'probe_id', 'limit', 'window') -- forget the limit, the first caller after the block probes
+      for _, field in ipairs(redis.call('HKEYS', key)) do -- void earlier grants
+        if string.sub(field, 1, 1) == 'g' then
+          redis.call('HDEL', key, field)
+        end
+      end
       redis.call('PEXPIRE', key, TTL)
 
     elseif kind == 'bucket' then -- value = {limit, remaining, reset_after seconds}

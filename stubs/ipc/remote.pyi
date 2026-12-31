@@ -34,6 +34,7 @@ class RemoteClaim:
   bucket_key: Any
   is_shared: bool
   is_charged: bool
+  resets: int
   holds_lease: bool
   global_limit: Any
 
@@ -81,6 +82,8 @@ class RemoteBucketMixin(BaseRemoteBucketMixin):
   def __init__(self, ratelimiter, auth_id, key) -> None: ...
 
   def nudge(self) -> Any: ...
+
+  def reset(self, until) -> Any: ...
 
   def grant(self, sequences) -> Any: ...
 

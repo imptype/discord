@@ -10,6 +10,7 @@ class BaseToken:
   reset_after: Any
   expires_at: Any
   bucket: Any
+  resets: Any
   sent_at: Any
   is_sent: bool
   global_ratelimiter: Any
@@ -30,6 +31,7 @@ class BaseBucket:
   outgoing: int
   is_one_shot: bool
   blocked_until: float
+  resets: int
   is_probing: bool
   pending: int
   last_sent: Any
