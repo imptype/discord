@@ -653,9 +653,33 @@ def can_be_lazy(node):
     return bool(LAZY_LOCAL.intersection(module.split('.')))
   return group != 0
 
+def split_mixed_imports(src):
+  """Split a "from" import when only some of its names are needed at import time."""
+  tree = parse(src)
+  used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+  early = import_time_names(tree)
+  starts = line_starts(src)
+  edits = []
+  for node in tree.body:
+    if not isinstance(node, ast.ImportFrom) or node.col_offset or not can_be_lazy(node):
+      continue
+    begin, end = starts[node.lineno - 1], starts[node.end_lineno]
+    if '#' in src[begin:end] or ';' in src[begin:end]:
+      continue
+    eager = [a for a in node.names if (a.asname or a.name) in early]
+    rest = [a for a in node.names if (a.asname or a.name) not in early]
+    if not eager or not rest:
+      continue
+    if import_group(node) != 3 and not any((a.asname or a.name) in used for a in rest):
+      continue
+    text = ''.join(ast.unparse(copy.replace(node, names = names, is_lazy = False)) + '\n' for names in (eager, rest))
+    edits.append((begin, end, text))
+  return splice(src, edits)
+
 def fix_lazy_imports(src):
   """Add or remove "lazy" on top-level imports. Nothing needed at import time is lazy. LAZY_LOCAL
   modules are lazy even when only re-exported, other unused names stay eager (side effects)."""
+  src = split_mixed_imports(src)
   tree = parse(src)
   used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
   early = import_time_names(tree)
@@ -961,13 +985,15 @@ def canonical(src):
   body = []
   run = []
   for node in [*tree.body, None]:
-    if isinstance(node, (ast.Import, ast.ImportFrom)):
+    if isinstance(node, ast.ImportFrom):
+      run += [copy.replace(node, names = [alias]) for alias in node.names]  # one per name, so splitting is allowed
+    elif isinstance(node, ast.Import):
       run.append(node)
-      continue
-    body += sorted(run, key = ast.dump)
-    run = []
-    if node is not None:
-      body.append(node)
+    else:
+      body += sorted(run, key = ast.dump)
+      run = []
+      if node is not None:
+        body.append(node)
   tree.body = body
   for node in ast.walk(tree):
     if isinstance(node, ast.ClassDef):

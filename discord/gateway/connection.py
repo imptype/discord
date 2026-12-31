@@ -2,7 +2,7 @@ import sys
 import logging
 from enum import IntEnum
 from ..abc import __title__
-from ..net import WebSocket, USER_AGENT
+from ..net import USER_AGENT
 from ..core import format_json
 
 lazy import json
@@ -10,6 +10,7 @@ lazy import time
 lazy import random
 lazy import asyncio
 lazy from typing import cast
+lazy from ..net import WebSocket
 
 log = logging.getLogger(__name__)
 
