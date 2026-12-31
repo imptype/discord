@@ -67,7 +67,8 @@ class LifespanMixin(RegistrarMixin, LoopMixin):
 
   async def __aenter__(self): # startup
     self.started_at = time.time()
-    self.http.loop = asyncio.get_running_loop()
+    self.loop = asyncio.get_running_loop()
+    self.http.loop = self.loop # http can be standalone, so it has its own reference
     try:
       await self.stack.enter_async_context(self.rest)
       await self.fetch(is_startup = True) # will try fill if application id is missing
