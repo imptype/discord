@@ -14,11 +14,12 @@ class TextDisplay(ContentComponent):
     return clean({'type': ComponentType.TEXT_DISPLAY, 'id': self.id, 'content': self.content})
 
 class Thumbnail(ContentComponent):
-  def __init__(self, url, *, description = None, spoiler = False, id = None):
+  def __init__(self, url, *, description = None, spoiler = False, size = None, id = None):
     super().__init__(id = id)
     self.url = url
     self.description = description
     self.spoiler = spoiler
+    self.size = size
 
   def to_json(self):
     return clean({
@@ -26,7 +27,8 @@ class Thumbnail(ContentComponent):
       'id': self.id,
       'media': {'url': self.url},
       'description': self.description,
-      'spoiler': self.spoiler
+      'spoiler': self.spoiler,
+      'size': self.size
     })
 
 class MediaGalleryItem:

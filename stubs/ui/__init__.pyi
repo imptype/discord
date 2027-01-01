@@ -6,6 +6,7 @@ from .embed import Embed as Embed
 from .enums import ButtonStyle as ButtonStyle
 from .enums import ChannelType as ChannelType
 from .enums import ComponentType as ComponentType
+from .enums import ThumbnailSize as ThumbnailSize
 from .enums import TextInputStyle as TextInputStyle
 from .enums import SeparatorSpacing as SeparatorSpacing
 from .enums import OverflowItemStyle as OverflowItemStyle

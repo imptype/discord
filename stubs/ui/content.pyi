@@ -54,13 +54,15 @@ class Thumbnail(ContentComponent):
     url: TODO
     description: TODO
     spoiler: TODO
+    size: TODO
   """
 
   url: Any # TODO
   description: Any # TODO
   spoiler: Any # TODO
+  size: Any # TODO
 
-  def __init__(self, url, *, description = ..., spoiler = ..., id = ...) -> None: # TODO
+  def __init__(self, url, *, description = ..., spoiler = ..., size = ..., id = ...) -> None: # TODO
     """
     TODO
 
@@ -68,6 +70,7 @@ class Thumbnail(ContentComponent):
       url: TODO
       description: TODO
       spoiler: TODO
+      size: TODO
       id: TODO
     """
 

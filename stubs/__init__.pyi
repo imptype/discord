@@ -37,6 +37,7 @@ from .ui import FileComponent as FileComponent
 from .ui import overflow_item as overflow_item
 from .ui import OverflowGroup as OverflowGroup
 from .ui import string_select as string_select
+from .ui import ThumbnailSize as ThumbnailSize
 from .ui import channel_select as channel_select
 from .ui import OverflowButton as OverflowButton
 from .ui import TextInputStyle as TextInputStyle

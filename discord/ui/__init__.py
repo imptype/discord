@@ -1,7 +1,9 @@
 from .file import File
 from .view import BaseView, LayoutView, View
 from .embed import Embed
-from .enums import ButtonStyle, ChannelType, ComponentType, OverflowItemStyle, SeparatorSpacing, TextInputStyle
+from .enums import (
+  ButtonStyle, ChannelType, ComponentType, OverflowItemStyle, SeparatorSpacing, TextInputStyle, ThumbnailSize
+)
 from .modal import Checkbox, CheckboxGroup, ColorPicker, FileUpload, GroupOption, ModalInput, RadioGroup, TextInput
 from .button import Button, button
 from .layout import ActionRow, Collapsible, CollapsibleItem, Container, Label, LayoutComponent, Section, Separator

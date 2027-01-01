@@ -45,7 +45,7 @@ class TextInputStyle(IntEnum):
   Short = 1
   Paragraph = 2
 
-class ChannelType(IntEnum):
+class ChannelType(IntEnum): # used for channel select
   GUILD_TEXT = 0
   DM = 1
   GUILD_VOICE = 2
@@ -59,3 +59,10 @@ class ChannelType(IntEnum):
   GUILD_DIRECTORY = 14
   GUILD_FORUM = 15
   GUILD_MEDIA = 16
+
+class ThumbnailSize(IntEnum): # responsive means can shrink
+  LargeResponsive = 0 # default
+  Large = 1
+  MediumResponsive = 2
+  Medium = 3
+  Small = 4
