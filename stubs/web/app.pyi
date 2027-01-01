@@ -1,6 +1,6 @@
 from typing import Any
-from ..ext import RouteMixin
 from ..core import AppBase
+from .route import RouteMixin
 
 class App(AppBase, RouteMixin):
   """

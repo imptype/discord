@@ -8,9 +8,8 @@ from .ui import (
 )
 from .abc import Component, Interactable, PartialModel, Snowflake, __title__, __version__, snowflake_time, MISSING
 from .ext import (
-  Broker, BurstBroker, Cog, CustomRatelimiter, DelayBroker, GroupBroker, Lifespan, RatelimitTimeout, Router,
-  SignalHandler, SignalWaiter, SpreadBroker, Task, TwinBroker, color, colour, delete, get, head, lifespan, options,
-  patch, post, put, route, schedule, signal, task
+  Broker, BurstBroker, Cog, CustomRatelimiter, DelayBroker, GroupBroker, Lifespan, RatelimitTimeout, SignalHandler,
+  SignalWaiter, SpreadBroker, Task, TwinBroker, color, colour, lifespan, schedule, signal, task
 )
 from .core import (
   AttachmentOption, AutocompleteInteraction, AutocompleteResponse, BooleanOption, ChannelOption, Choice,
@@ -27,5 +26,5 @@ from .models import (
 
 lazy from .ipc import Redis, RedisBroker, SyncRedis
 lazy from .net import FollowupWebhook, HTTPClient, HTTPStatus, PartialWebhook, RESTClient, Route, SyncWebhook, Webhook
-lazy from .web import App, Request, RequestError
+lazy from .web import App, Request, RequestError, Router, delete, get, head, options, patch, post, put, route
 lazy from .gateway import Bot, Intents, event

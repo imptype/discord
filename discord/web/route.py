@@ -18,8 +18,8 @@ In cog example:
   async def ping(self, request): ...
 
 Notes:
-- Cog's load_extension(file) & hot reload, loads Routers, but ignores Routes not from a Router.
-- In a cog, @router.get, @discord.get etc. works too.
+- Extensions only load routes that are inside a cog.
+- In a cog, @router.get, @discord.get etc. both work.
 """
 
 from ..abc import Handler, RegistrarMixin
@@ -65,7 +65,7 @@ class RouteMethods: # inherited by RouteMixin and Router, must implement route()
   def head(self, path, callback = None, *, name = None):
     return self.route(path, callback, name = name, methods = ['HEAD'])
 
-class Router(RouteMethods): # lets you prefix a path, and loadable by cog
+class Router(RouteMethods): # lets you prefix a path, and usable in a cog
   def __init__(self, prefix = ''):
     if prefix and not prefix.startswith('/'):
       raise ValueError(f'a router prefix must start with a /: {prefix!r}')

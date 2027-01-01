@@ -1,6 +1,5 @@
 import logging
 from ..abc import BaseHandler, RegistrarMixin
-from .route import Router
 
 lazy import sys
 lazy import asyncio
@@ -28,7 +27,7 @@ class CogMixin(RegistrarMixin):
     self.reload = reload
     self.cogs = {} # loaded cogs {Cog: instance}
     self.cog_handlers = {} # {Cog: [copy.copy of handlers]}
-    self.extensions = {} # loaded extensions {name: ([Cog], [Route])}
+    self.extensions = {} # loaded extensions {name: [Cog]}
     self.extension_files = {} # {name: (path, mtime)} used when reload is on
     self.reload_task = None
 
@@ -145,36 +144,16 @@ class CogMixin(RegistrarMixin):
       setup = getattr(module, SETUP, None)
       current_cogs = set(self.cogs)
       try:
-
-        # Load cogs.
-        if setup:
-          await setup(self)
+        if not setup:
+          raise ValueError(f'extension {name!r} has no {SETUP}(app)')
+        await setup(self)
         new_cogs = [cog for cog in self.cogs if cog not in current_cogs]
-
-        # Load Router's routes (they can be outside cogs since app is exposed via request.app).
-        # TODO: Maybe redo cog/extensions entirely, as long as .app can be accessed for all handlers.
-        routes_in_cog = set()
-        for cog in new_cogs:
-          for handler in self.cog_handlers[cog]:
-            callback = getattr(handler, 'callback', None)
-            if callback:
-              routes_in_cog.add(getattr(callback, '__func__', callback))
-        new_routes = []
-        for value in vars(module).values():
-          if isinstance(value, Router):
-            for route in value.routes:
-              if route.callback not in routes_in_cog and getattr(route.callback, '__module__', None) == module.__name__:
-                new_routes.append(route)
-
-        if not setup and not new_routes:
-          raise ValueError(f'extension {name!r} has no {SETUP}(app) and no routers')
-        await self.run_registrars(new_routes)
       except Exception:
         loaded_cogs = [cog for cog in self.cogs if cog not in current_cogs]
         await self.remove_cogs(*loaded_cogs)
         sys.modules.pop(name, None)
         raise
-      self.extensions[name] = (new_cogs, new_routes)
+      self.extensions[name] = new_cogs
       if self.reload and (path := getattr(module, '__file__', None)):
         path = Path(path)
         self.extension_files[name] = (path, path.stat().st_mtime)
@@ -186,9 +165,8 @@ class CogMixin(RegistrarMixin):
       if name not in self.extensions:
         raise ValueError(f'extension not loaded: {name!r}')
     for name in names:
-      cogs, routes = self.extensions.pop(name)
+      cogs = self.extensions.pop(name)
       self.extension_files.pop(name, None)
-      await self.run_registrars(routes, remove = True) # routes were registered last, so remove them first
       await self.remove_cogs(*[cog for cog in cogs if cog in self.cogs])
       if (module := sys.modules.pop(name, None)):
         if teardown := getattr(module, TEARDOWN, None):

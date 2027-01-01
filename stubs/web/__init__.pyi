@@ -1,3 +1,14 @@
 from .app import App as App
+from .route import get as get
+from .route import put as put
+from .route import head as head
+from .route import post as post
+from .route import patch as patch
+from .route import Route as Route
+from .route import route as route
+from .route import delete as delete
+from .route import Router as Router
+from .route import options as options
+from .route import RouteMixin as RouteMixin
 from .request import Request as Request
 from .request import RequestError as RequestError

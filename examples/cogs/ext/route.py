@@ -1,78 +1,84 @@
 from pathlib import Path
 import discord
 
-router = discord.Router()
+router = discord.Router('/images') # example of a router
 
 IMAGE = Path(__file__).parents[2] / 'other' / 'image.png'
 
-# Example of routing for discord.App(), does nothing if you load it on discord.Bot()
-# @app.route, @discord.route, app.add_routes(), .route/get/post/etc., cogs supported too.
+class RouteCog(discord.Cog):
+  def __init__(self, app):
+    self.app = app
+    self.i = 0
 
-@router.get('/ping')
-async def ping(request):
-  await request('pong')
+  # Example of routing for discord.App(), does nothing if you load it on discord.Bot()
+  # @app.route, @discord.route, app.add_routes(), .route/get/post/etc., cogs supported too.
 
-@router.get('/data')
-async def data(request):
-  await request({'ok': True})
+  @discord.get('/ping')
+  async def ping(self, request):
+    await request('pong')
 
-@router.get('/items')
-async def items(request):
-  await request(['apple', 'banana', 'cherry'])
+  @discord.get('/data')
+  async def data(self, request):
+    await request({'ok': True})
 
-i = 0
-@router.get('/count')
-async def count(request):
-  global i
-  i += 1
-  await request(i)
+  @discord.get('/items')
+  async def items(self, request):
+    await request(['apple', 'banana', 'cherry'])
 
-@router.route('/multi', methods = ['GET', 'POST'])
-async def multi(request):
-  await request.json({'method': request.method})
+  @discord.get('/count')
+  async def count(self, request):
+    self.i += 1
+    await request(self.i)
 
-# Example of request response shortcuts:
+  @discord.route('/multi', methods = ['GET', 'POST'])
+  async def multi(self, request):
+    await request.json({'method': request.method})
 
-@router.get('/text')
-async def text(request):
-  await request.text('Hello!')
+  # Example of request response shortcuts:
 
-@router.get('/html')
-async def html(request):
-  await request.html('<h1>Hello!</h1>')
+  @discord.get('/text')
+  async def text(self, request):
+    await request.text('Hello!')
 
-@router.get('/css')
-async def css(request):
-  await request.css('h1 { color: blue; }')
+  @discord.get('/html')
+  async def html(self, request):
+    await request.html('<h1>Hello!</h1>')
 
-@router.get('/js')
-async def js(request):
-  await request.js("console.log('Hello!')")
+  @discord.get('/css')
+  async def css(self, request):
+    await request.css('h1 { color: blue; }')
 
-@router.get('/xml')
-async def xml(request):
-  await request.xml('<greeting>Hello!</greeting>')
+  @discord.get('/js')
+  async def js(self, request):
+    await request.js("console.log('Hello!')")
 
-@router.get('/png')
-async def png(request):
-  await request.png(IMAGE.read_bytes())
+  @discord.get('/xml')
+  async def xml(self, request):
+    await request.xml('<greeting>Hello!</greeting>')
 
-@router.get('/svg')
-async def svg(request):
-  await request.svg('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><circle cx="25" cy="25" r="20"/></svg>')
+  @router.get('/png') # in /images/png
+  async def png(self, request):
+    await request.png(IMAGE.read_bytes())
 
-@router.get('/file')
-async def file(request):
-  await request.file(IMAGE)
+  @router.get('/svg')
+  async def svg(self, request):
+    await request.svg('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><circle cx="25" cy="25" r="20"/></svg>')
 
-@router.get('/download')
-async def download(request):
-  await request.download(b'Hello!', 'hello.txt')
+  @discord.get('/file')
+  async def file(self, request):
+    await request.file(IMAGE)
 
-@router.get('/redirect')
-async def redirect(request):
-  await request.redirect('/ping')
+  @discord.get('/download')
+  async def download(self, request):
+    await request.download(b'Hello!', 'hello.txt')
 
-@router.get('/nothing')
-async def nothing(request):
-  await request.no_content()
+  @discord.get('/redirect')
+  async def redirect(self, request):
+    await request.redirect('/ping')
+
+  @discord.get('/nothing')
+  async def nothing(self, request):
+    await request.no_content()
+
+async def setup(app):
+  await app.add_cogs(RouteCog)

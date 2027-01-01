@@ -1,6 +1,6 @@
 import logging
-from ..ext import RouteMixin
 from ..core import AppBase
+from .route import RouteMixin
 from .server import serve
 from .verify import make_verify_key
 from .request import RequestError

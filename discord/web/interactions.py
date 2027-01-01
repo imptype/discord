@@ -1,6 +1,6 @@
 import logging
-from ..ext import post
 from ..core import InteractionType, ResponseType
+from .route import post
 from .verify import verify_request
 
 lazy import json
