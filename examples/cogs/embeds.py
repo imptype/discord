@@ -58,5 +58,17 @@ class Embeds(discord.Cog):
     )
     await context.send(view = view)
 
+  @discord.command
+  async def collapsible(self, context):
+    view = discord.LayoutView(
+      discord.Collapsible(
+        discord.CollapsibleItem(
+          discord.TextDisplay(wikipedia_tree),
+          label = 'What is a tree?'
+        )
+      )
+    )
+    await context.send(view = view)
+
 async def setup(bot):
   await bot.add_cogs(Embeds)

@@ -88,3 +88,36 @@ class Label(LayoutComponent):
       'description': self.description,
       'component': self.component.to_json()
     })
+
+class CollapsibleItem(Component): # not counted to component limit
+  def __init__(self, *components, label, description = None, expanded = False):
+    self.components = list(components)
+    self.label = label
+    self.description = description
+    self.expanded = expanded
+
+  def children(self):
+    return self.components
+
+  def to_json(self):
+    return clean({
+      'label': self.label,
+      'description': self.description,
+      'expanded': self.expanded,
+      'components': [component.to_json() for component in self.components]
+    })
+
+class Collapsible(LayoutComponent):
+  def __init__(self, *items, id = None):
+    super().__init__(id = id)
+    self.items = list(items)
+
+  def children(self):
+    return self.items
+
+  def to_json(self):
+    return clean({
+      'type': ComponentType.COLLAPSIBLE,
+      'id': self.id,
+      'items': [item.to_json() for item in self.items]
+    })

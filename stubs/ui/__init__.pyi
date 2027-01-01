@@ -24,6 +24,8 @@ from .layout import Section as Section
 from .layout import ActionRow as ActionRow
 from .layout import Container as Container
 from .layout import Separator as Separator
+from .layout import Collapsible as Collapsible
+from .layout import CollapsibleItem as CollapsibleItem
 from .layout import LayoutComponent as LayoutComponent
 from .select import BaseSelect as BaseSelect
 from .select import RoleSelect as RoleSelect

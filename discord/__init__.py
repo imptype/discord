@@ -1,10 +1,10 @@
 from .ui import (
   ActionRow, BaseSelect, BaseView, Button, ButtonStyle, ChannelSelect, ChannelType, Checkbox, CheckboxGroup,
-  ComponentType, Container, ContentComponent, Embed, File, FileComponent, FileUpload, GroupOption, Label,
-  LayoutComponent, LayoutView, MediaGallery, MediaGalleryItem, MentionableSelect, ModalInput, OverflowButton,
-  OverflowGroup, OverflowItem, OverflowItemStyle, RadioGroup, RoleSelect, Section, SelectOption, Separator,
-  SeparatorSpacing, StringSelect, TextDisplay, TextInput, TextInputStyle, Thumbnail, UserSelect, View, button,
-  channel_select, mentionable_select, overflow_item, role_select, string_select, user_select
+  Collapsible, CollapsibleItem, ComponentType, Container, ContentComponent, Embed, File, FileComponent, FileUpload,
+  GroupOption, Label, LayoutComponent, LayoutView, MediaGallery, MediaGalleryItem, MentionableSelect, ModalInput,
+  OverflowButton, OverflowGroup, OverflowItem, OverflowItemStyle, RadioGroup, RoleSelect, Section, SelectOption,
+  Separator, SeparatorSpacing, StringSelect, TextDisplay, TextInput, TextInputStyle, Thumbnail, UserSelect, View,
+  button, channel_select, mentionable_select, overflow_item, role_select, string_select, user_select
 )
 from .abc import Component, Interactable, PartialModel, Snowflake, __title__, __version__, snowflake_time, MISSING
 from .ext import (

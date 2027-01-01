@@ -21,6 +21,7 @@ from .ui import RoleSelect as RoleSelect
 from .ui import UserSelect as UserSelect
 from .ui import ButtonStyle as ButtonStyle
 from .ui import ChannelType as ChannelType
+from .ui import Collapsible as Collapsible
 from .ui import GroupOption as GroupOption
 from .ui import role_select as role_select
 from .ui import TextDisplay as TextDisplay
@@ -39,6 +40,7 @@ from .ui import string_select as string_select
 from .ui import channel_select as channel_select
 from .ui import OverflowButton as OverflowButton
 from .ui import TextInputStyle as TextInputStyle
+from .ui import CollapsibleItem as CollapsibleItem
 from .ui import LayoutComponent as LayoutComponent
 from .ui import ContentComponent as ContentComponent
 from .ui import MediaGalleryItem as MediaGalleryItem

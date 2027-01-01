@@ -204,3 +204,81 @@ class Label(LayoutComponent):
     Returns:
       TODO
     """
+
+class CollapsibleItem(Component):
+  """
+  TODO
+
+  Attributes:
+    components: TODO
+    label: TODO
+    description: TODO
+    expanded: TODO
+  """
+
+  components: Any # TODO
+  label: Any # TODO
+  description: Any # TODO
+  expanded: Any # TODO
+
+  def __init__(self, *components, label, description = ..., expanded = ...) -> None: # TODO
+    """
+    TODO
+
+    Args:
+      *components: TODO
+      label: TODO
+      description: TODO
+      expanded: TODO
+    """
+
+  def children(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def to_json(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+class Collapsible(LayoutComponent):
+  """
+  TODO
+
+  Attributes:
+    items: TODO
+  """
+
+  items: Any # TODO
+
+  def __init__(self, *items, id = ...) -> None: # TODO
+    """
+    TODO
+
+    Args:
+      *items: TODO
+      id: TODO
+    """
+
+  def children(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
+
+  def to_json(self) -> Any: # TODO
+    """
+    TODO
+
+    Returns:
+      TODO
+    """
