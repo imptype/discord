@@ -3,7 +3,7 @@ from .enums import ButtonStyle, ComponentType
 
 class Button(Interactable):
   def __init__(self, label, *, style = ButtonStyle.Primary, custom_id = None, disabled = False, timeout = MISSING, callback = None, row = None, id = None):
-    if not label:
+    if not label: # TODO: add emoji support, label is not required if you pass an emoji (unlike overflows)
       raise ValueError('button label is required')
     super().__init__(custom_id = custom_id, disabled = disabled, timeout = timeout, callback = callback, id = id)
     self.label = label

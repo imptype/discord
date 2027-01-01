@@ -80,5 +80,16 @@ class ButtonsCog(discord.Cog):
     # print(self.instances['DiceView'].loaded_by_cog) # this is the instance loaded by the cog!
     await context.send('Roll the dice:', view = view)
 
+  @discord.command
+  async def overflow(self, context):
+
+    @discord.overflow_item('hello', custom_id = 'overflow:hello')
+    async def hello_item(interaction):
+      await interaction.response.send('clicked hello in overflow button')
+
+    button = discord.OverflowButton(discord.OverflowGroup(hello_item))
+    view = discord.LayoutView(discord.ActionRow(button))
+    await context.send(view = view)
+
 async def setup(bot):
   await bot.add_cogs(ButtonsCog)

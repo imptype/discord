@@ -21,6 +21,8 @@ class ComponentType(IntEnum):
   RADIO_GROUP = 21
   CHECKBOX_GROUP = 22
   CHECKBOX = 23
+  OVERFLOW_MENU = 25
+  MENU_ACTION_ITEM = 26
   COLOR_PICKER = 28
 
 class ButtonStyle(IntEnum):
@@ -28,6 +30,11 @@ class ButtonStyle(IntEnum):
   Blurple = 1
   Secondary = 2
   Grey = 2
+
+class OverflowItemStyle(IntEnum):
+  Default = 1
+  Danger = 2
+  Link = 3
 
 class SeparatorSpacing(IntEnum):
   Small = 1
